@@ -1,7 +1,7 @@
 FROM php:8.4-apache
 
 # ติดตั้ง system libraries สำหรับ GD (รองรับ jpeg/png/webp)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         libpng-dev libjpeg62-turbo-dev libwebp-dev \
  && docker-php-ext-configure gd --with-jpeg --with-webp \
  && docker-php-ext-install gd pdo_mysql \
