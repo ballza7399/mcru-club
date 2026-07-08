@@ -23,9 +23,11 @@ class Gallery extends Model
     public function forClub(int $clubId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT * FROM gallery 
-             WHERE club_id = ?
-             ORDER BY created_at DESC'
+            'SELECT g.*, c.club_name 
+             FROM gallery g 
+             LEFT JOIN clubs c ON g.club_id = c.id
+             WHERE g.club_id = ?
+             ORDER BY g.created_at DESC'
         );
         $stmt->execute([$clubId]);
         return $stmt->fetchAll();
@@ -82,9 +84,11 @@ class Gallery extends Model
     public function forClubPaginated(int $clubId, int $limit, int $offset): array
     {
         $stmt = $this->db->prepare(
-            'SELECT * FROM gallery 
-             WHERE club_id = ?
-             ORDER BY created_at DESC LIMIT ? OFFSET ?'
+            'SELECT g.*, c.club_name 
+             FROM gallery g 
+             LEFT JOIN clubs c ON g.club_id = c.id
+             WHERE g.club_id = ?
+             ORDER BY g.created_at DESC LIMIT ? OFFSET ?'
         );
         $stmt->bindValue(1, $clubId, \PDO::PARAM_INT);
         $stmt->bindValue(2, $limit, \PDO::PARAM_INT);
