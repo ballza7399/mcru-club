@@ -322,7 +322,25 @@ class ClubOfficeController extends Controller
             return;
         }
 
-        $thumbnail = $this->uploadFile('thumbnail');
+        $thumbnail = '';
+        if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['thumbnail']['error'] !== UPLOAD_ERR_OK) {
+                $errCode = $_FILES['thumbnail']['error'];
+                $errMsg = 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ';
+                if ($errCode === UPLOAD_ERR_INI_SIZE || $errCode === UPLOAD_ERR_FORM_SIZE) {
+                    $errMsg = 'ขนาดไฟล์รูปภาพใหญ่เกินไป (กรุณาใช้ไฟล์ขนาดไม่เกิน 2MB)';
+                }
+                $this->flash($errMsg);
+                $this->redirect('/cluboffice/announcements?club_id=' . $this->clubId);
+                return;
+            }
+            $thumbnail = Image::uploadResized($_FILES['thumbnail'], 'news');
+            if ($thumbnail === '') {
+                $this->flash('ไฟล์รูปภาพไม่ถูกต้องหรือเกิดข้อผิดพลาดในการประมวลผลรูปภาพ');
+                $this->redirect('/cluboffice/announcements?club_id=' . $this->clubId);
+                return;
+            }
+        }
 
         (new Announcement)->create([
             'title' => $title,
@@ -349,12 +367,30 @@ class ClubOfficeController extends Controller
             throw new \Exception('คุณไม่มีสิทธิ์แก้ไขข่าวสารนี้', 403);
         }
 
-        $thumbnail = $this->uploadFile('thumbnail');
+        $thumbnail = null;
+        if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['thumbnail']['error'] !== UPLOAD_ERR_OK) {
+                $errCode = $_FILES['thumbnail']['error'];
+                $errMsg = 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ';
+                if ($errCode === UPLOAD_ERR_INI_SIZE || $errCode === UPLOAD_ERR_FORM_SIZE) {
+                    $errMsg = 'ขนาดไฟล์รูปภาพใหญ่เกินไป (กรุณาใช้ไฟล์ขนาดไม่เกิน 2MB)';
+                }
+                $this->flash($errMsg);
+                $this->redirect('/cluboffice/announcements?club_id=' . $this->clubId);
+                return;
+            }
+            $thumbnail = Image::uploadResized($_FILES['thumbnail'], 'news');
+            if ($thumbnail === '') {
+                $this->flash('ไฟล์รูปภาพไม่ถูกต้องหรือเกิดข้อผิดพลาดในการประมวลผลรูปภาพ');
+                $this->redirect('/cluboffice/announcements?club_id=' . $this->clubId);
+                return;
+            }
+        }
 
         $annModel->update($id, [
             'title' => $title,
             'content' => $content,
-            'thumbnail' => $thumbnail ?: null
+            'thumbnail' => $thumbnail
         ]);
 
         $this->flash('แก้ไขข้อมูลข่าวประชาสัมพันธ์สำเร็จแล้ว');

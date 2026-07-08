@@ -86,8 +86,23 @@ class AnnouncementController extends Controller
         }
         
         $thumbnail = '';
-        if (isset($_FILES['thumbnail'])) {
+        if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['thumbnail']['error'] !== UPLOAD_ERR_OK) {
+                $errCode = $_FILES['thumbnail']['error'];
+                $errMsg = 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ';
+                if ($errCode === UPLOAD_ERR_INI_SIZE || $errCode === UPLOAD_ERR_FORM_SIZE) {
+                    $errMsg = 'ขนาดไฟล์รูปภาพใหญ่เกินไป (กรุณาใช้ไฟล์ขนาดไม่เกิน 2MB)';
+                }
+                $this->flash($errMsg);
+                $this->redirect('/backoffice/announcements');
+                return;
+            }
             $thumbnail = Image::uploadResized($_FILES['thumbnail'], 'news');
+            if ($thumbnail === '') {
+                $this->flash('ไฟล์รูปภาพไม่ถูกต้องหรือเกิดข้อผิดพลาดในการประมวลผลรูปภาพ');
+                $this->redirect('/backoffice/announcements');
+                return;
+            }
         }
         
         $annModel->create([
@@ -133,8 +148,23 @@ class AnnouncementController extends Controller
         }
         
         $thumbnail = null;
-        if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] === UPLOAD_ERR_OK) {
+        if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['thumbnail']['error'] !== UPLOAD_ERR_OK) {
+                $errCode = $_FILES['thumbnail']['error'];
+                $errMsg = 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ';
+                if ($errCode === UPLOAD_ERR_INI_SIZE || $errCode === UPLOAD_ERR_FORM_SIZE) {
+                    $errMsg = 'ขนาดไฟล์รูปภาพใหญ่เกินไป (กรุณาใช้ไฟล์ขนาดไม่เกิน 2MB)';
+                }
+                $this->flash($errMsg);
+                $this->redirect('/backoffice/announcements');
+                return;
+            }
             $thumbnail = Image::uploadResized($_FILES['thumbnail'], 'news');
+            if ($thumbnail === '') {
+                $this->flash('ไฟล์รูปภาพไม่ถูกต้องหรือเกิดข้อผิดพลาดในการประมวลผลรูปภาพ');
+                $this->redirect('/backoffice/announcements');
+                return;
+            }
         }
         
         $annModel->update($id, [
