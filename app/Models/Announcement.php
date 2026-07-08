@@ -24,8 +24,9 @@ class Announcement extends Model
     public function forClub(int $clubId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT a.*, u.name AS author_name 
+            'SELECT a.*, c.club_name, u.name AS author_name 
              FROM announcements a
+             LEFT JOIN clubs c ON a.club_id = c.id
              JOIN users u ON a.author_id = u.id
              WHERE a.club_id = ?
              ORDER BY a.created_at DESC'
@@ -108,8 +109,9 @@ class Announcement extends Model
     public function forClubPaginated(int $clubId, int $limit, int $offset): array
     {
         $stmt = $this->db->prepare(
-            'SELECT a.*, u.name AS author_name 
+            'SELECT a.*, c.club_name, u.name AS author_name 
              FROM announcements a
+             LEFT JOIN clubs c ON a.club_id = c.id
              JOIN users u ON a.author_id = u.id
              WHERE a.club_id = ?
              ORDER BY a.created_at DESC LIMIT ? OFFSET ?'
