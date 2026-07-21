@@ -580,7 +580,7 @@ class ClubOfficeController extends Controller
         $output = fopen('php://output', 'w');
         fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
 
-        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'อีเมล', 'เบอร์โทรศัพท์', 'ชมรม', 'สถานะการสมัคร']);
+        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'อีเมล', 'เบอร์โทรศัพท์', 'ชมรม', 'สถานะการสมัคร'], ",", '"', "\\");
 
         $statusMap = [
             'pending' => 'รอพิจารณา',
@@ -600,7 +600,7 @@ class ClubOfficeController extends Controller
                 $row['phone'],
                 $row['club_name'],
                 $statusMap[$row['status']] ?? $row['status']
-            ]);
+            ], ",", '"', "\\");
         }
 
         fclose($output);
@@ -622,7 +622,7 @@ class ClubOfficeController extends Controller
         $output = fopen('php://output', 'w');
         fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
 
-        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'เบอร์โทรศัพท์', 'ตำแหน่งชมรม']);
+        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'เบอร์โทรศัพท์', 'ตำแหน่งชมรม'], ",", '"', "\\");
 
         $i = 1;
         foreach ($members as $row) {
@@ -634,7 +634,7 @@ class ClubOfficeController extends Controller
                 $row['major'],
                 $row['phone'],
                 $row['role_name'] ?: 'สมาชิกทั่วไป'
-            ]);
+            ], ",", '"', "\\");
         }
 
         fclose($output);

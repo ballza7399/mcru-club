@@ -120,7 +120,7 @@ class ApplicationController extends Controller
         $output = fopen('php://output', 'w');
         fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
 
-        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'อีเมล', 'เบอร์โทรศัพท์', 'ชมรมที่สมัคร', 'สถานะการสมัคร']);
+        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'อีเมล', 'เบอร์โทรศัพท์', 'ชมรมที่สมัคร', 'สถานะการสมัคร'], ",", '"', "\\");
 
         $statusMap = [
             'pending' => 'รอตรวจสอบ',
@@ -140,7 +140,7 @@ class ApplicationController extends Controller
                 $row['phone'],
                 $row['club_name'],
                 $statusMap[$row['status']] ?? $row['status']
-            ]);
+            ], ",", '"', "\\");
         }
 
         fclose($output);
