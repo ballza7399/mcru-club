@@ -41,15 +41,17 @@ class Application extends Model
                 FROM applications a
                 JOIN users u ON a.user_id = u.id
                 JOIN clubs c ON a.club_id = c.id';
+        $orderBy = ' ORDER BY CASE WHEN a.status = "pending" THEN 1 WHEN a.status = "approved" THEN 2 ELSE 3 END ASC, a.id DESC';
+
         if ($role === 'admin' || $role === 'staff') {
-            $stmt = $this->db->prepare($sql . ' ORDER BY a.id DESC LIMIT ? OFFSET ?');
+            $stmt = $this->db->prepare($sql . $orderBy . ' LIMIT ? OFFSET ?');
             $stmt->bindValue(1, $limit, \PDO::PARAM_INT);
             $stmt->bindValue(2, $offset, \PDO::PARAM_INT);
             $stmt->execute();
             return $stmt->fetchAll();
         }
         $stmt = $this->db->prepare(
-            $sql . ' WHERE c.president_id = ? ORDER BY a.id DESC LIMIT ? OFFSET ?'
+            $sql . ' WHERE c.president_id = ?' . $orderBy . ' LIMIT ? OFFSET ?'
         );
         $stmt->bindValue(1, $userId, \PDO::PARAM_INT);
         $stmt->bindValue(2, $limit, \PDO::PARAM_INT);
@@ -131,20 +133,21 @@ class Application extends Model
                 FROM applications a
                 JOIN users u ON a.user_id = u.id
                 JOIN clubs c ON a.club_id = c.id';
+        $orderBy = ' ORDER BY CASE WHEN a.status = "pending" THEN 1 WHEN a.status = "approved" THEN 2 ELSE 3 END ASC, a.id DESC';
 
         if ($clubId !== null) {
-            $stmt = $this->db->prepare($sql . ' WHERE a.club_id = ? ORDER BY a.id DESC');
+            $stmt = $this->db->prepare($sql . ' WHERE a.club_id = ?' . $orderBy);
             $stmt->execute([$clubId]);
             return $stmt->fetchAll();
         }
 
         if ($role === 'admin' || $role === 'staff') {
-            $stmt = $this->db->prepare($sql . ' ORDER BY a.id DESC');
+            $stmt = $this->db->prepare($sql . $orderBy);
             $stmt->execute();
             return $stmt->fetchAll();
         }
 
-        $stmt = $this->db->prepare($sql . ' WHERE c.president_id = ? ORDER BY a.id DESC');
+        $stmt = $this->db->prepare($sql . ' WHERE c.president_id = ?' . $orderBy);
         $stmt->execute([$userId]);
         return $stmt->fetchAll();
     }

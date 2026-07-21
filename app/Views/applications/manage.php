@@ -95,15 +95,12 @@
 </form>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const selectAll = document.getElementById('selectAll');
-    const checkboxes = document.querySelectorAll('.app-checkbox');
-    const btnBulk = document.getElementById('btnBulkApprove');
-    const selectedCount = document.getElementById('selectedCount');
-
+(function() {
     function updateBulkButton() {
         const checked = document.querySelectorAll('.app-checkbox:checked');
         const count = checked.length;
+        const selectedCount = document.getElementById('selectedCount');
+        const btnBulk = document.getElementById('btnBulkApprove');
         if (selectedCount) selectedCount.textContent = count;
         if (btnBulk) {
             if (count > 0) {
@@ -114,18 +111,26 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    if (selectAll) {
-        selectAll.addEventListener('change', function() {
-            checkboxes.forEach(cb => cb.checked = selectAll.checked);
+    document.addEventListener('change', function(e) {
+        if (e.target && e.target.id === 'selectAll') {
+            const checkboxes = document.querySelectorAll('.app-checkbox:not(:disabled)');
+            checkboxes.forEach(cb => { cb.checked = e.target.checked; });
             updateBulkButton();
-        });
-    }
-
-    checkboxes.forEach(cb => {
-        cb.addEventListener('change', function() {
-            if (!this.checked && selectAll) selectAll.checked = false;
+        } else if (e.target && e.target.classList.contains('app-checkbox')) {
+            const selectAll = document.getElementById('selectAll');
+            if (!e.target.checked && selectAll) {
+                selectAll.checked = false;
+            } else if (selectAll) {
+                const allCheckboxes = document.querySelectorAll('.app-checkbox:not(:disabled)');
+                const checkedCheckboxes = document.querySelectorAll('.app-checkbox:not(:disabled):checked');
+                if (allCheckboxes.length > 0 && allCheckboxes.length === checkedCheckboxes.length) {
+                    selectAll.checked = true;
+                }
+            }
             updateBulkButton();
-        });
+        }
     });
-});
+
+    updateBulkButton();
+})();
 </script>
