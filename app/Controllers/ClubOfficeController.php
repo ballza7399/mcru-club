@@ -564,4 +564,96 @@ class ClubOfficeController extends Controller
         }
         return Image::uploadResized($_FILES[$field], $field);
     }
+
+    /** ส่งออกรายชื่อผู้สมัครเข้าชมรมนี้เป็นไฟล์ CSV */
+    public function exportApplications(): void
+    {
+        $appModel = new Application;
+        $apps = $appModel->listForExport($_SESSION['role'], $_SESSION['user_id'], $this->clubId);
+
+        $filename = 'applicants_' . date('Ymd_His') . '.csv';
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $output = fopen('php://output', 'w');
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
+
+        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'อีเมล', 'เบอร์โทรศัพท์', 'ชมรม', 'สถานะการสมัคร']);
+
+        $statusMap = [
+            'pending' => 'รอพิจารณา',
+            'approved' => 'อนุมัติแล้ว',
+            'rejected' => 'ปฏิเสธแล้ว'
+        ];
+
+        $i = 1;
+        foreach ($apps as $row) {
+            fputcsv($output, [
+                $i++,
+                $row['student_id'],
+                $row['name'],
+                $row['faculty'],
+                $row['major'],
+                $row['email'],
+                $row['phone'],
+                $row['club_name'],
+                $statusMap[$row['status']] ?? $row['status']
+            ]);
+        }
+
+        fclose($output);
+        exit;
+    }
+
+    /** ส่งออกรายชื่อสมาชิกชมรมนี้เป็นไฟล์ CSV */
+    public function exportMembers(): void
+    {
+        $roleModel = new Role;
+        $members = $roleModel->getClubMembers($this->clubId);
+
+        $filename = 'members_' . date('Ymd_His') . '.csv';
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $output = fopen('php://output', 'w');
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
+
+        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'เบอร์โทรศัพท์', 'ตำแหน่งชมรม']);
+
+        $i = 1;
+        foreach ($members as $row) {
+            fputcsv($output, [
+                $i++,
+                $row['student_id'],
+                $row['name'],
+                $row['faculty'],
+                $row['major'],
+                $row['phone'],
+                $row['role_name'] ?: 'สมาชิกทั่วไป'
+            ]);
+        }
+
+        fclose($output);
+        exit;
+    }
+
+    /** อนุมัติการสมัครเข้าชมรมแบบเป็นกลุ่ม (Bulk Approve) ในระดับชมรม */
+    public function bulkApproveApplications(): void
+    {
+        $appIds = $_POST['app_ids'] ?? [];
+        if (!is_array($appIds) || empty($appIds)) {
+            $this->flash('กรุณาเลือกผู้สมัครที่ต้องการอนุมัติอย่างน้อย 1 รายการ');
+            $this->redirect('/cluboffice/applications?club_id=' . $this->clubId);
+            return;
+        }
+
+        $appModel = new Application;
+        $count = $appModel->bulkApprove($appIds, $this->clubId);
+        $this->flash("อนุมัติการสมัครเข้าชมรมจำนวน {$count} รายการ เรียบร้อยแล้ว");
+        $this->redirect('/cluboffice/applications?club_id=' . $this->clubId);
+    }
 }

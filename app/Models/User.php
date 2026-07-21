@@ -135,6 +135,23 @@ class User extends Model
         return $stmt->execute($params);
     }
 
+    /** อัปเดตข้อมูลผู้ใช้งานโดยผู้ดูแลระบบ (Admin) */
+    public function updateUserInfo(int $id, array $data): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE users SET name = ?, student_id = ?, email = ?, phone = ?, faculty = ?, major = ? WHERE id = ?'
+        );
+        return $stmt->execute([
+            $data['name'],
+            $data['student_id'],
+            $data['email'] ?: null,
+            $data['phone'] ?: null,
+            $data['faculty'] ?: null,
+            $data['major'] ?: null,
+            $id
+        ]);
+    }
+
 
     public function setRole(int $userId, string $role): void
     {

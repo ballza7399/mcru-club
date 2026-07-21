@@ -1,7 +1,7 @@
 <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
 <div class="container">
     <a class="navbar-brand d-flex align-items-center" href="<?= url() ?>">
-        <div class="brand-icon me-2"><i class="fa-solid fa-graduation-cap"></i></div>
+        <img src="<?= asset('assets/images/mcru.png') ?>" alt="MCRU Logo" class="brand-logo me-2">
         MCRU<span class="fw-light">Clubs</span>
     </a>
     <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">

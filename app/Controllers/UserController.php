@@ -165,4 +165,63 @@ class UserController extends Controller
 
         $this->redirect('/backoffice/users');
     }
+
+    /** แก้ไขข้อมูลโปรไฟล์ผู้ใช้งานโดยแอดมิน (Edit User Details) */
+    public function updateUser(): void
+    {
+        $this->requireRole('admin');
+
+        $userId    = (int)($_POST['user_id'] ?? 0);
+        $studentId = trim($_POST['student_id'] ?? '');
+        $name      = trim($_POST['name'] ?? '');
+        $email     = trim($_POST['email'] ?? '');
+        $phone     = trim($_POST['phone'] ?? '');
+        $faculty   = trim($_POST['faculty'] ?? '');
+        $major     = trim($_POST['major'] ?? '');
+
+        if ($userId <= 0 || $studentId === '' || $name === '') {
+            $this->flash('ผิดพลาด: กรุณากรอกรหัสผู้ใช้งาน และ ชื่อ-นามสกุลให้ถูกต้อง');
+            $this->redirect('/backoffice/users');
+        }
+
+        $userModel = new User;
+        $db = \App\Core\Database::instance();
+
+        // ตรวจสอบรหัสผู้ใช้ซ้ำ (กรณีเปลี่ยน student_id)
+        $stmt = $db->prepare('SELECT COUNT(*) FROM users WHERE student_id = ? AND id != ?');
+        $stmt->execute([$studentId, $userId]);
+        if ((int)$stmt->fetchColumn() > 0) {
+            $this->flash('ผิดพลาด: รหัสผู้ใช้งาน/รหัสนักศึกษานี้ถูกใช้งานโดยสมาชิกท่านอื่นแล้ว');
+            $this->redirect('/backoffice/users');
+        }
+
+        // ตรวจสอบอีเมลซ้ำ (กรณีเปลี่ยน email)
+        if ($email !== '') {
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $this->flash('ผิดพลาด: รูปแบบอีเมลไม่ถูกต้อง');
+                $this->redirect('/backoffice/users');
+            }
+            if ($userModel->isEmailTakenByAnother($email, $userId)) {
+                $this->flash('ผิดพลาด: อีเมลนี้ถูกใช้งานโดยสมาชิกท่านอื่นแล้ว');
+                $this->redirect('/backoffice/users');
+            }
+        }
+
+        $ok = $userModel->updateUserInfo($userId, [
+            'student_id' => $studentId,
+            'name'       => $name,
+            'email'      => $email,
+            'phone'      => $phone,
+            'faculty'    => $faculty,
+            'major'      => $major
+        ]);
+
+        if ($ok) {
+            $this->flash('แก้ไขข้อมูลผู้ใช้งานสำเร็จเรียบร้อยแล้ว');
+        } else {
+            $this->flash('ผิดพลาด: เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+        }
+
+        $this->redirect('/backoffice/users');
+    }
 }

@@ -74,6 +74,13 @@
                                 </span>
                             </td>
                             <td class="text-end">
+                                <!-- ปุ่มแก้ไขข้อมูลผู้ใช้ -->
+                                <button class="btn btn-sm btn-outline-info text-dark me-1" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#editUserModal<?= $u['id'] ?>">
+                                    <i class="fa-solid fa-pen-to-square me-1"></i>แก้ไข
+                                </button>
+
                                 <!-- ปุ่มเปลี่ยนสิทธิ์ -->
                                 <button class="btn btn-sm btn-outline-primary me-1" 
                                         data-bs-toggle="modal" 
@@ -125,6 +132,57 @@
 
 <?php foreach ($users as $u): ?>
     <?php $isSelf = ((int)$u['id'] === (int)$_SESSION['user_id']); ?>
+
+    <!-- Modal: Edit User Details -->
+    <div class="modal fade" id="editUserModal<?= $u['id'] ?>" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header modal-header--brand">
+                    <h5 class="modal-title text-white"><i class="fa-solid fa-pen-to-square me-2"></i>แก้ไขข้อมูลผู้ใช้งาน: <?= e($u['name']) ?></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="<?= url('backoffice/users/update') ?>">
+                    <div class="modal-body text-start p-4">
+                        <input type="hidden" name="user_id" value="<?= $u['id'] ?>">
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">รหัสผู้ใช้งาน / รหัสนักศึกษา <span class="text-danger">*</span></label>
+                            <input type="text" name="student_id" class="form-control" value="<?= e($u['student_id']) ?>" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">ชื่อ-นามสกุล <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" value="<?= e($u['name']) ?>" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">อีเมล</label>
+                            <input type="email" name="email" class="form-control" value="<?= e($u['email']) ?>">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">เบอร์โทรศัพท์</label>
+                            <input type="text" name="phone" class="form-control" value="<?= e($u['phone']) ?>">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">คณะสังกัด</label>
+                            <input type="text" name="faculty" class="form-control" value="<?= e($u['faculty']) ?>">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">สาขาวิชา</label>
+                            <input type="text" name="major" class="form-control" value="<?= e($u['major']) ?>">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn-primary-custom">บันทึกการแก้ไข</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <!-- Modal: Update Role -->
     <div class="modal fade" id="roleModal<?= $u['id'] ?>" tabindex="-1">

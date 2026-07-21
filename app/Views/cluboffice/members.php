@@ -9,8 +9,11 @@
  */
 $clubIdQuery = '?club_id=' . (int)$club['id'];
 ?>
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <h4 class="text-primary-custom fw-bold m-0"><i class="fa-solid fa-users text-warning me-2"></i>จัดการสมาชิกชมรม</h4>
+    <a href="<?= url('cluboffice/members/export') . $clubIdQuery ?>" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm">
+        <i class="fa-solid fa-file-csv me-1"></i> ดาวน์โหลดรายชื่อสมาชิก (CSV)
+    </a>
 </div>
 
 <div class="card-custom p-4 border shadow-sm" style="background: var(--surface); border-color: var(--border);">

@@ -100,7 +100,9 @@ $router->get('/backoffice/clubs/members',     'App\Controllers\ClubController', 
 $router->post('/backoffice/clubs/members/assign-role', 'App\Controllers\ClubController', 'assignRole');
 $router->get('/backoffice/clubs/members/remove/{club_id}/{user_id}', 'App\Controllers\ClubController', 'removeMember');
 
-$router->get('/backoffice/applications',       'App\Controllers\ApplicationController', 'manage');
+$router->get('/backoffice/applications',              'App\Controllers\ApplicationController', 'manage');
+$router->get('/backoffice/applications/export',       'App\Controllers\ApplicationController', 'export');
+$router->post('/backoffice/applications/bulk-approve', 'App\Controllers\ApplicationController', 'bulkApprove');
 $router->get('/backoffice/applications/approve/{id}', 'App\Controllers\ApplicationController', 'approve');
 $router->get('/backoffice/applications/reject/{id}',  'App\Controllers\ApplicationController', 'reject');
 
@@ -111,6 +113,7 @@ $router->post('/backoffice/roles/permissions/sync', 'App\Controllers\RoleControl
 
 $router->get('/backoffice/users',            'App\Controllers\UserController', 'manage');
 $router->post('/backoffice/users/store',          'App\Controllers\UserController', 'store');
+$router->post('/backoffice/users/update',         'App\Controllers\UserController', 'updateUser');
 $router->post('/backoffice/users/update-role',      'App\Controllers\UserController', 'updateRole');
 $router->post('/backoffice/users/toggle-status',    'App\Controllers\UserController', 'toggleStatus');
 $router->post('/backoffice/users/reset-password',   'App\Controllers\UserController', 'resetPassword');
@@ -156,10 +159,13 @@ $router->get('/cluboffice',                           'App\Controllers\ClubOffic
 $router->get('/cluboffice/info',                      'App\Controllers\ClubOfficeController', 'info');
 $router->post('/cluboffice/info/update',              'App\Controllers\ClubOfficeController', 'updateInfo');
 $router->get('/cluboffice/members',                   'App\Controllers\ClubOfficeController', 'members');
+$router->get('/cluboffice/members/export',            'App\Controllers\ClubOfficeController', 'exportMembers');
 $router->post('/cluboffice/verify-members',            'App\Controllers\ClubOfficeController', 'submitVerification');
 $router->post('/cluboffice/members/assign-role',      'App\Controllers\ClubOfficeController', 'assignRole');
 $router->get('/cluboffice/members/remove/{user_id}',  'App\Controllers\ClubOfficeController', 'removeMember');
 $router->get('/cluboffice/applications',              'App\Controllers\ClubOfficeController', 'applications');
+$router->get('/cluboffice/applications/export',       'App\Controllers\ClubOfficeController', 'exportApplications');
+$router->post('/cluboffice/applications/bulk-approve', 'App\Controllers\ClubOfficeController', 'bulkApproveApplications');
 $router->get('/cluboffice/applications/approve/{id}', 'App\Controllers\ClubOfficeController', 'approveApplication');
 $router->get('/cluboffice/applications/reject/{id}',  'App\Controllers\ClubOfficeController', 'rejectApplication');
 $router->get('/cluboffice/announcements',             'App\Controllers\ClubOfficeController', 'announcements');

@@ -127,6 +127,13 @@ textarea:focus-visible,
   border-radius: 10px;
   font-size: 1.2rem;
 }
+.brand-logo {
+  height: 38px;
+  width: auto;
+  object-fit: contain;
+  vertical-align: middle;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15));
+}
 .navbar-custom .nav-link {
   color: rgba(255, 255, 255, 0.78) !important;
   font-weight: 500;

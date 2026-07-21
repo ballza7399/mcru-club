@@ -102,4 +102,78 @@ class ApplicationController extends Controller
 
         $this->redirect('/backoffice/applications');
     }
+
+    /** ส่งออกรายชื่อผู้สมัครเป็นไฟล์ CSV (Export CSV) */
+    public function export(): void
+    {
+        $this->requireRole('admin', 'president', 'staff');
+
+        $appModel = new Application;
+        $apps = $appModel->listForExport($_SESSION['role'], $_SESSION['user_id']);
+
+        $filename = 'applications_' . date('Ymd_His') . '.csv';
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $output = fopen('php://output', 'w');
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
+
+        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'อีเมล', 'เบอร์โทรศัพท์', 'ชมรมที่สมัคร', 'สถานะการสมัคร']);
+
+        $statusMap = [
+            'pending' => 'รอตรวจสอบ',
+            'approved' => 'อนุมัติแล้ว',
+            'rejected' => 'ปฏิเสธ'
+        ];
+
+        $i = 1;
+        foreach ($apps as $row) {
+            fputcsv($output, [
+                $i++,
+                $row['student_id'],
+                $row['name'],
+                $row['faculty'],
+                $row['major'],
+                $row['email'],
+                $row['phone'],
+                $row['club_name'],
+                $statusMap[$row['status']] ?? $row['status']
+            ]);
+        }
+
+        fclose($output);
+        exit;
+    }
+
+    /** อนุมัติการสมัครเข้าชมรมแบบเป็นกลุ่ม (Bulk Approve) */
+    public function bulkApprove(): void
+    {
+        $this->requireRole('admin', 'president', 'staff');
+
+        $appIds = $_POST['app_ids'] ?? [];
+        if (!is_array($appIds) || empty($appIds)) {
+            $this->flash('กรุณาเลือกคำขอที่ต้องการอนุมัติอย่างน้อย 1 รายการ');
+            $this->redirect('/backoffice/applications');
+            return;
+        }
+
+        $appModel = new Application;
+        $restrictClubId = null;
+
+        if ($_SESSION['role'] === 'president') {
+            $db = \App\Core\Database::instance();
+            $stmt = $db->prepare('SELECT id FROM clubs WHERE president_id = ?');
+            $stmt->execute([$_SESSION['user_id']]);
+            $myClub = $stmt->fetch();
+            if ($myClub) {
+                $restrictClubId = (int)$myClub['id'];
+            }
+        }
+
+        $count = $appModel->bulkApprove($appIds, $restrictClubId);
+        $this->flash("อนุมัติคำขอสมัครเข้าชมรมจำนวน {$count} รายการ เรียบร้อยแล้ว");
+        $this->redirect('/backoffice/applications');
+    }
 }

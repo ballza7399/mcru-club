@@ -122,4 +122,53 @@ class Application extends Model
             throw $e;
         }
     }
+
+    /** ดึงรายการผู้สมัครทั้งหมดสำหรับส่งออกไฟล์ CSV/Excel (ไม่จำกัดการแบ่งหน้า) */
+    public function listForExport(string $role, int $userId, ?int $clubId = null): array
+    {
+        $sql = 'SELECT a.id, u.student_id, u.name, u.faculty, u.major, u.email, u.phone,
+                       c.club_name, a.status
+                FROM applications a
+                JOIN users u ON a.user_id = u.id
+                JOIN clubs c ON a.club_id = c.id';
+
+        if ($clubId !== null) {
+            $stmt = $this->db->prepare($sql . ' WHERE a.club_id = ? ORDER BY a.id DESC');
+            $stmt->execute([$clubId]);
+            return $stmt->fetchAll();
+        }
+
+        if ($role === 'admin' || $role === 'staff') {
+            $stmt = $this->db->prepare($sql . ' ORDER BY a.id DESC');
+            $stmt->execute();
+            return $stmt->fetchAll();
+        }
+
+        $stmt = $this->db->prepare($sql . ' WHERE c.president_id = ? ORDER BY a.id DESC');
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll();
+    }
+
+    /** อนุมัติการสมัครเข้าชมรมแบบเป็นกลุ่ม (Bulk Approve) */
+    public function bulkApprove(array $appIds, ?int $restrictClubId = null): int
+    {
+        $count = 0;
+        foreach ($appIds as $id) {
+            $id = (int)$id;
+            if ($id <= 0) continue;
+
+            if ($restrictClubId !== null && $this->clubIdOf($id) !== $restrictClubId) {
+                continue;
+            }
+
+            $stmt = $this->db->prepare('SELECT status FROM applications WHERE id = ?');
+            $stmt->execute([$id]);
+            $status = $stmt->fetchColumn();
+            if ($status === 'pending') {
+                $this->updateStatus($id, 'approved');
+                $count++;
+            }
+        }
+        return $count;
+    }
 }
