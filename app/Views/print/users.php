@@ -6,8 +6,8 @@
  */
 ?>
 <div class="text-center mb-3">
-    <h4 class="fw-bold mb-1" style="color: #0b2c5c;">บัญชีรายชื่อผู้สมัครสมาชิกในระบบทั้งหมด</h4>
-    <div style="font-size: 13px; color: #4b5563;">
+    <div class="doc-heading">บัญชีรายชื่อผู้สมัครสมาชิกในระบบทั้งหมด</div>
+    <div class="doc-meta-sub">
         จำนวนทั้งหมด <strong><?= count($users) ?></strong> รายการ
         &bull; อ้างอิงข้อมูลชมรมปีการศึกษา <?= e($academicYear) ?>
         <?php if (($filters['login_status'] ?? '') === 'never'): ?>
@@ -16,16 +16,16 @@
     </div>
 </div>
 
-<table class="table-print">
+<table class="table-print" style="font-size: 13pt;">
     <thead>
         <tr>
-            <th style="width: 36px;">ลำดับ</th>
-            <th style="width: 90px;">รหัสนักศึกษา</th>
-            <th style="width: 140px;">ชื่อ-นามสกุล</th>
+            <th style="width: 34px;">ลำดับ</th>
+            <th style="width: 82px;">รหัสนักศึกษา</th>
+            <th style="width: 130px;">ชื่อ-นามสกุล</th>
             <th>คณะ / สาขาวิชา</th>
-            <th style="width: 85px;">บทบาท</th>
-            <th style="width: 120px;">วัน-เวลาสมัครสมาชิก</th>
-            <th style="width: 110px;">การเข้าสู่ระบบ</th>
+            <th style="width: 80px;">บทบาท</th>
+            <th style="width: 112px;">วัน-เวลาสมัครสมาชิก</th>
+            <th style="width: 102px;">การเข้าสู่ระบบ</th>
             <th>ชมรมที่สมัคร (<?= e($academicYear) ?>)</th>
         </tr>
     </thead>
@@ -33,20 +33,20 @@
         <?php foreach ($users as $i => $u): ?>
             <tr>
                 <td class="text-center"><?= $i + 1 ?></td>
-                <td class="text-center" style="font-family: monospace;"><?= e($u['student_id']) ?></td>
+                <td class="text-center"><?= e($u['student_id']) ?></td>
                 <td>
                     <div><strong><?= e($u['name']) ?></strong></div>
-                    <?php if (!empty($u['phone'])): ?><div style="font-size: 11px;">โทร. <?= e($u['phone']) ?></div><?php endif; ?>
+                    <?php if (!empty($u['phone'])): ?><div style="font-size: 12pt;">โทร. <?= e($u['phone']) ?></div><?php endif; ?>
                 </td>
-                <td style="font-size: 11.5px;">
+                <td style="font-size: 12.5pt;">
                     <?= e($u['faculty'] ?: '-') ?><br><?= e($u['major'] ?: '-') ?>
                 </td>
-                <td class="text-center" style="font-size: 11.5px;"><?= e($u['role_name']) ?></td>
-                <td class="text-center" style="font-size: 11px;"><?= formatThaiDateTime($u['created_at'] ?? null, true) ?></td>
-                <td class="text-center" style="font-size: 11px;">
+                <td class="text-center" style="font-size: 12.5pt;"><?= e($u['role_name']) ?></td>
+                <td class="text-center" style="font-size: 12pt;"><?= formatThaiDateTime($u['created_at'] ?? null, true) ?></td>
+                <td class="text-center" style="font-size: 12pt;">
                     <?= !empty($u['last_login_at']) ? formatThaiDateTime($u['last_login_at']) : 'ยังไม่เคยเข้าสู่ระบบ' ?>
                 </td>
-                <td style="font-size: 11.5px;"><?= e($u['clubs_list'] ?: '-') ?></td>
+                <td style="font-size: 12.5pt;"><?= e($u['clubs_list'] ?: '-') ?></td>
             </tr>
         <?php endforeach; ?>
         <?php if (empty($users)): ?>

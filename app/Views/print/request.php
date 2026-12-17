@@ -15,42 +15,42 @@ $statusMap = [
 ];
 ?>
 <div class="text-center mb-3">
-    <h4 class="fw-bold mb-1" style="color: #0b2c5c;"><?= $title ?> ประจำปีการศึกษา <?= e($req['academic_year']) ?></h4>
-    <div style="font-size: 13px; color: #4b5563;">เลขที่คำขอ #<?= (int)$req['id'] ?> &bull; สถานะ: <strong><?= $statusMap[$req['status']] ?? e($req['status']) ?></strong></div>
+    <div class="doc-heading"><?= $title ?> ประจำปีการศึกษา <?= e($req['academic_year']) ?></div>
+    <div class="doc-meta-sub">เลขที่คำขอ #<?= (int)$req['id'] ?> &bull; สถานะ: <strong><?= $statusMap[$req['status']] ?? e($req['status']) ?></strong></div>
 </div>
 
 <?php if (!empty($req['document_pdf'])): ?>
 <div class="alert alert-light border d-flex justify-content-between align-items-center py-2 px-3 mb-3 no-print">
-    <span class="small"><i class="fa-solid fa-file-pdf text-danger me-1"></i> เอกสารแนบ PDF: <strong><?= e(basename($req['document_pdf'])) ?></strong></span>
+    <span><i class="fa-solid fa-file-pdf text-danger me-1"></i> เอกสารแนบ PDF: <strong><?= e(basename($req['document_pdf'])) ?></strong></span>
     <a href="<?= url($req['document_pdf']) ?>" target="_blank" class="btn btn-sm btn-danger">เปิด/พิมพ์ไฟล์ PDF แนบ</a>
 </div>
 <?php endif; ?>
 
 <div class="info-box">
-    <table class="w-100" style="font-size: 13.5px;">
+    <table class="w-100" style="font-size: 15.5pt;">
         <tr>
-            <td style="width: 28%; padding: 3px 0;"><strong>ชื่อชมรม:</strong></td>
-            <td style="padding: 3px 0;"><?= e($req['club_name']) ?></td>
+            <td style="width: 30%; padding: 2px 0;"><strong>ชื่อชมรม:</strong></td>
+            <td style="padding: 2px 0;"><?= e($req['club_name']) ?></td>
         </tr>
         <tr>
-            <td style="padding: 3px 0;"><strong>ประเภทคำขอ / ปีการศึกษา:</strong></td>
-            <td style="padding: 3px 0;"><?= $title ?> (ปีการศึกษา <?= e($req['academic_year']) ?>)</td>
+            <td style="padding: 2px 0;"><strong>ประเภทคำขอ / ปีการศึกษา:</strong></td>
+            <td style="padding: 2px 0;"><?= $title ?> (ปีการศึกษา <?= e($req['academic_year']) ?>)</td>
         </tr>
         <tr>
-            <td style="padding: 3px 0;"><strong>จำนวนรับสมาชิกสูงสุด:</strong></td>
-            <td style="padding: 3px 0;"><?= (int)$req['max_members'] ?> คน</td>
+            <td style="padding: 2px 0;"><strong>จำนวนรับสมาชิกสูงสุด:</strong></td>
+            <td style="padding: 2px 0;"><?= (int)$req['max_members'] ?> คน</td>
         </tr>
         <tr>
-            <td style="padding: 3px 0;"><strong>ผู้ยื่นคำขอ:</strong></td>
-            <td style="padding: 3px 0;"><?= e($req['proposer_name']) ?> (รหัสนักศึกษา: <?= e($req['proposer_student_id']) ?>)</td>
+            <td style="padding: 2px 0;"><strong>ผู้ยื่นคำขอ:</strong></td>
+            <td style="padding: 2px 0;"><?= e($req['proposer_name']) ?> (รหัสนักศึกษา: <?= e($req['proposer_student_id']) ?>)</td>
         </tr>
         <tr>
-            <td style="padding: 3px 0;"><strong>คณะ / สาขาวิชา / โทรศัพท์:</strong></td>
-            <td style="padding: 3px 0;"><?= e($req['proposer_faculty'] ?: '-') ?> / <?= e($req['proposer_major'] ?: '-') ?> / โทร. <?= e($req['proposer_phone'] ?: '-') ?></td>
+            <td style="padding: 2px 0;"><strong>คณะ / สาขาวิชา / โทรศัพท์:</strong></td>
+            <td style="padding: 2px 0;"><?= e($req['proposer_faculty'] ?: '-') ?> / <?= e($req['proposer_major'] ?: '-') ?> / โทร. <?= e($req['proposer_phone'] ?: '-') ?></td>
         </tr>
         <tr>
-            <td style="padding: 3px 0;"><strong>อาจารย์ที่ปรึกษาชมรม:</strong></td>
-            <td style="padding: 3px 0;">
+            <td style="padding: 2px 0;"><strong>อาจารย์ที่ปรึกษาชมรม:</strong></td>
+            <td style="padding: 2px 0;">
                 <?php if (!empty($advisors)): ?>
                     <?= e(implode(', ', array_map(fn($a) => $a['name'], $advisors))) ?>
                 <?php else: ?>
@@ -59,21 +59,21 @@ $statusMap = [
             </td>
         </tr>
         <tr>
-            <td style="padding: 3px 0;"><strong>วันและเวลาที่ยื่นคำขอ:</strong></td>
-            <td style="padding: 3px 0;"><?= formatThaiDateTime($req['created_at'] ?? null, true) ?></td>
+            <td style="padding: 2px 0;"><strong>วันและเวลาที่ยื่นคำขอ:</strong></td>
+            <td style="padding: 2px 0;"><?= formatThaiDateTime($req['created_at'] ?? null, true) ?></td>
         </tr>
     </table>
 </div>
 
 <div class="mb-3">
     <strong class="d-block mb-1" style="color: #0b2c5c;">รายละเอียดชมรม:</strong>
-    <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; white-space: pre-wrap;"><?= e($req['description']) ?></div>
+    <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; white-space: pre-wrap;"><?= e($req['description']) ?></div>
 </div>
 
 <?php if (!empty($objs)): ?>
 <div class="mb-3">
     <strong class="d-block mb-1" style="color: #0b2c5c;">วัตถุประสงค์ของชมรม:</strong>
-    <ol style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px 10px 28px; margin: 0;">
+    <ol style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px 8px 30px; margin: 0;">
         <?php foreach ($objs as $o): ?>
             <li><?= e($o) ?></li>
         <?php endforeach; ?>
@@ -81,13 +81,13 @@ $statusMap = [
 </div>
 <?php endif; ?>
 
-<strong class="d-block mb-2" style="color: #0b2c5c;">บันทึกประวัติการตรวจสอบและอนุมัติ:</strong>
+<strong class="d-block mb-1" style="color: #0b2c5c;">บันทึกประวัติการตรวจสอบและอนุมัติ:</strong>
 <table class="table-print mb-3">
     <thead>
         <tr>
             <th style="width: 28%;">ขั้นตอนการพิจารณา</th>
-            <th style="width: 25%;">ผู้พิจารณา</th>
-            <th style="width: 22%;">วัน/เดือน/ปี และเวลา</th>
+            <th style="width: 24%;">ผู้พิจารณา</th>
+            <th style="width: 23%;">วัน/เดือน/ปี และเวลา</th>
             <th>ความเห็น / หมายเหตุ</th>
         </tr>
     </thead>

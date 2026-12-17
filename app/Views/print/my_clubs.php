@@ -5,12 +5,12 @@
  */
 ?>
 <div class="text-center mb-3">
-    <h4 class="fw-bold mb-1" style="color: #0b2c5c;">เอกสารยืนยันการสมัครและเป็นสมาชิกชมรมนักศึกษา</h4>
-    <div style="font-size: 13px; color: #4b5563;">สำหรับใช้อ้างอิงวันและเวลาการเข้าร่วมชมรม / กิจกรรมนักศึกษา</div>
+    <div class="doc-heading">เอกสารยืนยันการสมัครและเป็นสมาชิกชมรมนักศึกษา</div>
+    <div class="doc-meta-sub">สำหรับใช้อ้างอิงวันและเวลาการเข้าร่วมชมรม / กิจกรรมนักศึกษา</div>
 </div>
 
 <div class="info-box">
-    <div class="row" style="font-size: 13.5px;">
+    <div class="row">
         <div class="col-6 mb-1"><strong>ชื่อ-นามสกุล:</strong> <?= e($user['name'] ?? '-') ?></div>
         <div class="col-6 mb-1"><strong>รหัสนักศึกษา:</strong> <?= e($user['student_id'] ?? '-') ?></div>
         <div class="col-6 mb-1"><strong>คณะ:</strong> <?= e($user['faculty'] ?: '-') ?></div>
