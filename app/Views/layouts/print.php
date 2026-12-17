@@ -165,7 +165,7 @@
             <h1 class="doc-title">กองพัฒนานักศึกษา มหาวิทยาลัยราชภัฏหมู่บ้านจอมบึง</h1>
             <p class="doc-subtitle">ระบบบริหารจัดการชมรมและกิจกรรมนักศึกษา (MCRU Clubs Management System)</p>
         </div>
-        <div class="text-end" style="font-size: 12px; color: #4b5563;">
+        <div class="text-end text-nowrap" style="font-size: 12px; color: #4b5563; flex-shrink: 0;">
             <div><strong>วันที่พิมพ์เอกสาร</strong></div>
             <div><?= formatThaiDateTime(date('Y-m-d H:i:s'), true) ?></div>
         </div>
