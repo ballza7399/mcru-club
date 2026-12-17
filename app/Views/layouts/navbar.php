@@ -15,15 +15,21 @@
             <li class="nav-item">
                 <a class="nav-link" href="<?= url('clubs') ?>"><i class="fa-solid fa-people-group me-1"></i> รายชื่อชมรม</a>
             </li>
-            <?php if (!empty($_SESSION['user_id']) && $_SESSION['role'] === 'student'): ?>
             <li class="nav-item">
-                <a class="nav-link" href="<?= url('clubs/register') ?>"><i class="fa-solid fa-file-signature me-1"></i> เสนอเพิ่มข้อมูลชมรม</a>
+                <a class="nav-link" href="<?= url('documents') ?>"><i class="fa-solid fa-file-arrow-down me-1"></i> ดาวน์โหลดแบบฟอร์ม</a>
+            </li>
+            <?php if (!empty($_SESSION['user_id']) && in_array($_SESSION['role'] ?? '', ['student', 'president'], true)): ?>
+            <li class="nav-item">
+                <a class="nav-link" href="<?= url('clubs/register') ?>"><i class="fa-solid fa-file-signature me-1"></i> ขอจัดตั้งชมรมใหม่</a>
             </li>
             <?php endif; ?>
-            <?php if (in_array($_SESSION['role'] ?? '', ['admin', 'president', 'staff'])): ?>
+            <?php if (in_array($_SESSION['role'] ?? '', ['admin', 'president', 'staff', 'advisor'], true)): ?>
             <li class="nav-item">
                 <a class="nav-link" href="<?= url('backoffice') ?>">
                     <i class="fa-solid fa-gear me-1"></i> จัดการระบบ
+                    <?php $navBadge = getPendingRequestBadgeCount(); if ($navBadge > 0): ?>
+                        <span class="badge rounded-pill bg-warning text-dark ms-1"><?= $navBadge ?></span>
+                    <?php endif; ?>
                 </a>
             </li>
             <?php endif; ?>
@@ -66,10 +72,11 @@
                                 <span class="name"><?= e($_SESSION['name'] ?? '') ?></span>
                                 <span class="role"><?php
                                     $roleLabel = [
-                                        'admin' => 'ผู้ดูแลระบบ (Admin)', 
-                                        'president' => 'ประธานชมรม', 
+                                        'admin' => 'ผู้ดูแลระบบ (Admin)',
+                                        'president' => 'ประธานชมรม',
                                         'student' => 'นักศึกษา',
-                                        'staff' => 'เจ้าหน้าที่กองพัฒนานักศึกษา'
+                                        'staff' => 'เจ้าหน้าที่กองพัฒนานักศึกษา',
+                                        'advisor' => 'อาจารย์ที่ปรึกษาชมรม',
                                     ];
                                     echo $roleLabel[$_SESSION['role'] ?? ''] ?? '';
                                 ?></span>
@@ -83,6 +90,14 @@
                                 <span>ข้อมูลส่วนตัวของฉัน</span>
                             </a>
                         </li>
+                        <?php if (in_array($_SESSION['role'] ?? '', ['student', 'president'], true)): ?>
+                        <li>
+                            <a class="dropdown-item py-2 px-3 text-dark d-flex align-items-center gap-2 rounded-3" href="<?= url('print/my-clubs') ?>" target="_blank">
+                                <i class="fa-solid fa-print text-success" style="width: 18px;"></i>
+                                <span>พิมพ์หลักฐานชมรมของฉัน</span>
+                            </a>
+                        </li>
+                        <?php endif; ?>
                         <li><hr class="dropdown-divider my-1"></li>
                         <li>
                             <a class="dropdown-item py-2 px-3 text-danger d-flex align-items-center gap-2 rounded-3" href="<?= url('auth/logout') ?>">

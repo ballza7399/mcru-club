@@ -1,11 +1,40 @@
-<?php $role = $_SESSION['role']; ?>
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="text-primary-custom fw-bold m-0"><i class="fa-solid fa-layer-group me-2"></i>จัดการข้อมูลการจัดตั้งชมรม</h4>
-    <?php if ($role === 'admin' || $role === 'staff'): ?>
-        <button class="btn-gold-custom" data-bs-toggle="modal" data-bs-target="#addClubModal">
-            <i class="fa-solid fa-plus me-1"></i> สร้างชมรมใหม่
-        </button>
-    <?php endif; ?>
+<?php
+/**
+ * @var array $clubs
+ * @var array $academicYears
+ * @var string $selectedYear
+ * @var array $advisorsList
+ * @var int $currentPage
+ * @var int $totalPages
+ * @var int $limit
+ */
+$role = $_SESSION['role'];
+?>
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="text-primary-custom fw-bold m-0"><i class="fa-solid fa-layer-group text-warning me-2"></i>จัดการข้อมูลชมรม</h4>
+        <p class="text-muted small m-0 mt-1">ดูรายชื่อชมรมแยกตามปีการศึกษา วัน-เวลาที่อนุมัติ และเพิ่ม/แก้ไขข้อมูลชมรม</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+        <select class="form-select form-select-sm w-auto shadow-sm" onchange="window.location.href='<?= url('backoffice/clubs?academic_year=') ?>' + this.value">
+            <option value="all" <?= $selectedYear === 'all' ? 'selected' : '' ?>>ทุกปีการศึกษา</option>
+            <?php foreach ($academicYears as $ay): ?>
+                <option value="<?= e($ay['year_label']) ?>" <?= $selectedYear === $ay['year_label'] ? 'selected' : '' ?>>
+                    ปีการศึกษา <?= e($ay['year_label']) ?><?= !empty($ay['is_current']) ? ' (ปัจจุบัน)' : '' ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+
+        <a href="<?= url('print/clubs?academic_year=' . urlencode($selectedYear === 'all' ? getCurrentAcademicYear() : $selectedYear)) ?>" target="_blank" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+            <i class="fa-solid fa-print me-1"></i> ปริ้นรายชื่อชมรม
+        </a>
+
+        <?php if ($role === 'admin' || $role === 'staff'): ?>
+            <button class="btn btn-gold-custom btn-sm rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#addClubModal">
+                <i class="fa-solid fa-plus me-1"></i> เพิ่มชมรมด้วยมือ
+            </button>
+        <?php endif; ?>
+    </div>
 </div>
 
 <div class="card-custom p-4">
@@ -13,195 +42,97 @@
         <table class="table align-middle">
             <thead class="table-light">
                 <tr>
-                    <th>โลโก้</th>
-                    <th>ชื่อชมรม</th>
-                    <th>ประธานชมรม</th>
-                    <th>สถานะจัดตั้ง (Phase I)</th>
-                    <th>ตรวจสอบสมาชิก (Phase II)</th>
-                    <th>จัดการ</th>
+                    <th>ชมรม</th>
+                    <th>ปีการศึกษา</th>
+                    <th>ประธาน / อาจารย์ที่ปรึกษา</th>
+                    <th>สมาชิก</th>
+                    <th>สถานะ & วัน-เวลาที่อนุมัติ</th>
+                    <th class="text-end">จัดการ</th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($clubs as $row): ?>
                 <tr>
                     <td>
-                        <?php if (assetExists($row['club_logo'])): ?>
-                            <img src="<?= asset($row['club_logo']) ?>" style="width:40px;height:40px;border-radius:50%;object-fit:cover;" alt="">
-                        <?php else: ?>
-                            <div style="width:40px;height:40px;border-radius:50%;background:var(--surface-alt);"></div>
-                        <?php endif; ?>
-                    </td>
-                    <td class="fw-bold text-primary-custom"><?= e($row['club_name']) ?></td>
-                    <td>
-                        <?php if ($row['pres_name']): ?>
-                            <?= e($row['pres_name']) ?><br>
-                            <small class="text-muted"><?= e($row['pres_id']) ?></small>
-                        <?php else: ?>
-                            <span class="status-badge status-badge--neutral">ยังไม่ระบุ</span>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <?php if ($row['status'] === 'approved'): ?>
-                            <span class="badge bg-success">อนุมัติจัดตั้งแล้ว</span>
-                        <?php elseif ($row['status'] === 'pending'): ?>
-                            <span class="badge bg-warning text-dark">รอตรวจสอบเอกสาร</span>
-                        <?php elseif ($row['status'] === 'correcting'): ?>
-                            <span class="badge bg-info text-white">ส่งกลับแก้ไขเอกสาร</span>
-                        <?php else: ?>
-                            <span class="badge bg-danger">ปฏิเสธจัดตั้ง</span>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <?php if ($row['status'] !== 'approved'): ?>
-                            <span class="text-muted small">-</span>
-                        <?php else: ?>
-                            <?php if ($row['member_verification_status'] === 'approved'): ?>
-                                <span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>อนุมัติผ่าน</span>
-                            <?php elseif ($row['member_verification_status'] === 'pending'): ?>
-                                <span class="badge bg-warning text-dark"><i class="fa-solid fa-spinner fa-spin me-1"></i>รอตรวจ (<?= (int)$row['member_count'] ?> คน)</span>
-                            <?php elseif ($row['member_verification_status'] === 'correcting'): ?>
-                                <span class="badge bg-info text-white"><i class="fa-solid fa-pen-to-square me-1"></i>ส่งกลับแก้ไข</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <?php if (assetExists($row['club_logo'])): ?>
+                                <img src="<?= asset($row['club_logo']) ?>" style="width:42px;height:42px;border-radius:50%;object-fit:cover;" alt="">
                             <?php else: ?>
-                                <span class="badge bg-secondary">ยังไม่ส่งรายชื่อ (<?= (int)$row['member_count'] ?> คน)</span>
+                                <div style="width:42px;height:42px;border-radius:50%;background:var(--surface-alt);" class="d-flex align-items-center justify-content-center text-muted small"><i class="fa-solid fa-users"></i></div>
+                            <?php endif; ?>
+                            <div>
+                                <div class="fw-bold text-primary-custom"><?= e($row['club_name']) ?></div>
+                                <a href="<?= url('clubs/detail/' . (int)$row['id']) ?>" target="_blank" class="small text-decoration-none text-muted">
+                                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>ดูหน้าเว็บ
+                                </a>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge bg-light text-dark border"><?= e($row['academic_year'] ?? getCurrentAcademicYear()) ?></span></td>
+                    <td class="small">
+                        <div><strong>ประธาน:</strong> <?= $row['pres_name'] ? e($row['pres_name']) . ' (' . e($row['pres_id']) . ')' : '<span class="text-muted">ยังไม่ระบุ</span>' ?></div>
+                        <div class="text-muted"><strong>อ.ที่ปรึกษา:</strong> <?= e($row['advisors_names'] ?: $row['advisor_name'] ?: '-') ?></div>
+                    </td>
+                    <td class="text-nowrap">
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                            <?= (int)$row['member_count'] ?> / <?= (int)$row['max_members'] ?> คน
+                        </span>
+                    </td>
+                    <td class="small">
+                        <?= renderRequestStatusBadge($row['status']) ?>
+                        <?php if ($row['status'] === 'approved' && !empty($row['approved_at'])): ?>
+                            <div class="text-success fw-semibold mt-1" style="font-size: 0.78rem;">
+                                <i class="fa-regular fa-clock me-1"></i>อนุมัติ: <?= formatThaiDateTime($row['approved_at'], true) ?>
+                            </div>
+                            <?php if (!empty($row['approver_name'])): ?>
+                                <div class="text-muted" style="font-size: 0.72rem;">โดย: <?= e($row['approver_name']) ?></div>
                             <?php endif; ?>
                         <?php endif; ?>
                     </td>
-                    <td>
-                        <div class="d-flex gap-1 flex-wrap">
-                            <?php if ($row['status'] !== 'approved'): ?>
-                                <a href="<?= url('backoffice/clubs/requests/detail/' . (int) $row['id']) ?>" class="btn btn-sm btn-outline-info">
-                                    <i class="fa-solid fa-eye me-1"></i>ดูรายละเอียดการเสนอขอ
-                                </a>
-                            <?php endif; ?>
-
-                            <?php if ($row['status'] === 'approved' && $row['member_verification_status'] === 'pending' && ($role === 'admin' || $role === 'staff')): ?>
-                                <button class="btn btn-sm btn-primary text-white" data-bs-toggle="modal" data-bs-target="#verifyMembersModal<?= $row['id'] ?>">
-                                    <i class="fa-solid fa-users-viewfinder me-1"></i>ตรวจรายชื่อสมาชิก
-                                </button>
-                            <?php endif; ?>
-                            
-                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editModal<?= (int) $row['id'] ?>">
-                                <i class="fa-solid fa-pen-to-square me-1"></i>แก้ไขข้อมูล
+                    <td class="text-end">
+                        <div class="d-flex gap-1 justify-content-end flex-wrap">
+                            <a href="<?= url('backoffice/clubs/members?club_id=' . (int)$row['id'] . '&academic_year=' . urlencode($selectedYear === 'all' ? getCurrentAcademicYear() : $selectedYear)) ?>" class="btn btn-sm btn-outline-primary" title="จัดการรายชื่อสมาชิก">
+                                <i class="fa-solid fa-users me-1"></i>สมาชิก
+                            </a>
+                            <a href="<?= url('print/club-members/' . (int)$row['id'] . '?academic_year=' . urlencode($selectedYear === 'all' ? getCurrentAcademicYear() : $selectedYear)) ?>" target="_blank" class="btn btn-sm btn-outline-dark" title="ปริ้นรายชื่อสมาชิก">
+                                <i class="fa-solid fa-print"></i>
+                            </a>
+                            <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal<?= (int)$row['id'] ?>" title="แก้ไขข้อมูล">
+                                <i class="fa-solid fa-pen-to-square"></i>
                             </button>
-                            
-                            <?php if ($row['status'] === 'approved' && ($role === 'admin' || $role === 'staff')): ?>
-                                <a href="<?= url('cluboffice?club_id=' . (int) $row['id']) ?>" class="btn btn-sm btn-dark text-white">
-                                    <i class="fa-solid fa-screwdriver-wrench me-1"></i>คุมหลังบ้านชมรม
-                                </a>
-                            <?php endif; ?>
-                            
+                            <a href="<?= url('cluboffice?club_id=' . (int)$row['id']) ?>" class="btn btn-sm btn-dark text-white" title="เปิดหลังบ้านชมรม">
+                                <i class="fa-solid fa-screwdriver-wrench"></i>
+                            </a>
                             <?php if ($role === 'admin' || $role === 'staff'): ?>
-                                <a href="<?= url('backoffice/clubs/delete/' . (int) $row['id']) ?>" class="btn btn-sm btn-outline-danger"
-                                   data-confirm="ยืนยันการลบชมรมและข้อมูลการสมัครทั้งหมดของชมรมนี้?">
-                                    <i class="fa-solid fa-trash me-1"></i>ลบ
+                                <a href="<?= url('backoffice/clubs/delete/' . (int)$row['id']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="ยืนยันการลบชมรมนี้และข้อมูลที่เกี่ยวข้องทั้งหมด?">
+                                    <i class="fa-solid fa-trash"></i>
                                 </a>
                             <?php endif; ?>
                         </div>
                     </td>
                 </tr>
                 <?php endforeach; ?>
+                <?php if (empty($clubs)): ?>
+                    <tr><td colspan="6" class="text-center py-5 text-muted">ไม่พบข้อมูลชมรมในปีการศึกษาที่เลือก</td></tr>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>
     <?= renderPagination($currentPage, $totalPages, 'backoffice/clubs', $limit) ?>
 </div>
 
-<!-- Modals -->
+<!-- Modals แก้ไขข้อมูลชมรม -->
 <?php foreach ($clubs as $row): ?>
-
-
-<!-- Modal: Verify Members Phase II -->
-<div class="modal fade" id="verifyMembersModal<?= (int) $row['id'] ?>" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-users-viewfinder me-2"></i>ตรวจสอบเงื่อนไขและรายชื่อสมาชิก: <?= e($row['club_name']) ?></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body text-start">
-                <h6 class="fw-bold text-primary-custom mb-3 border-bottom pb-2">เกณฑ์และสถานะการตรวจสอบรายชื่อสมาชิก (เป้าหมาย: อย่างน้อย 50 คน และมาจากอย่างน้อย 3 คณะ)</h6>
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <div class="p-3 border rounded <?= $row['member_count'] >= 50 ? 'bg-success-subtle border-success-subtle text-success' : 'bg-danger-subtle border-danger-subtle text-danger' ?>">
-                            <div class="small fw-bold">1. จำนวนสมาชิกทั้งหมด</div>
-                            <div class="fs-4 fw-bold mt-1"><?= (int)$row['member_count'] ?> / 50 คน</div>
-                            <div class="small mt-1">
-                                <?php if ($row['member_count'] >= 50): ?>
-                                    <i class="fa-solid fa-circle-check me-1"></i> ผ่านเกณฑ์ขั้นต่ำ
-                                <?php else: ?>
-                                    <i class="fa-solid fa-circle-xmark me-1"></i> ยังไม่ครบ 50 คน
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="p-3 border rounded <?= $row['unique_faculties'] >= 3 ? 'bg-success-subtle border-success-subtle text-success' : 'bg-danger-subtle border-danger-subtle text-danger' ?>">
-                            <div class="small fw-bold">2. ความหลากหลายของคณะ</div>
-                            <div class="fs-4 fw-bold mt-1"><?= (int)$row['unique_faculties'] ?> / 3 คณะ</div>
-                            <div class="small mt-1">
-                                <?php if ($row['unique_faculties'] >= 3): ?>
-                                    <i class="fa-solid fa-circle-check me-1"></i> ผ่านเกณฑ์ความหลากหลาย
-                                <?php else: ?>
-                                    <i class="fa-solid fa-circle-xmark me-1"></i> ยังไม่ถึง 3 คณะที่ต่างกัน
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="text-center mb-3">
-                    <a href="<?= url('backoffice/clubs/members?club_id=' . (int)$row['id']) ?>" class="btn btn-outline-primary" target="_blank">
-                        <i class="fa-solid fa-users me-1"></i> เปิดดูและตรวจสอบรายชื่อสมาชิกทั้งหมดในแท็บใหม่
-                    </a>
-                </div>
-
-                <hr>
-
-                <!-- Actions for member verification -->
-                <div class="row g-3 mt-2">
-                    <div class="col-md-6 border-end">
-                        <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-circle-check me-1"></i>อนุมัติผ่านการตรวจสอบรายชื่อ</h6>
-                        <p class="small text-muted mb-3">หากตรวจสอบแล้วสมาชิกและคุณสมบัติถูกต้องตามเงื่อนไข หรือพิจารณาเห็นชอบให้ผ่านเกณฑ์การตรวจสอบได้</p>
-                        <form method="POST" action="<?= url('backoffice/clubs/verify-members/approve') ?>">
-                            <input type="hidden" name="club_id" value="<?= (int) $row['id'] ?>">
-                            <button type="submit" class="btn btn-success w-100 py-2 shadow-sm" onclick="return confirm('ยืนยันอนุมัติการตรวจสอบรายชื่อสมาชิกและผ่านเกณฑ์ของชมรมนี้?')">
-                                <i class="fa-solid fa-circle-check me-1"></i> อนุมัติผ่านการตรวจรายชื่อ
-                            </button>
-                        </form>
-                    </div>
-                    <div class="col-md-6">
-                        <h6 class="fw-bold text-warning-ink mb-3"><i class="fa-solid fa-pen-to-square me-1"></i>ส่งกลับแก้ไขรายชื่อสมาชิก</h6>
-                        <form method="POST" action="<?= url('backoffice/clubs/verify-members/correct') ?>">
-                            <input type="hidden" name="club_id" value="<?= (int) $row['id'] ?>">
-                            <div class="mb-3">
-                                <label class="form-label small fw-bold">ระบุหมายเหตุ/รายละเอียดที่ต้องให้ปรับปรุงแก้ไข</label>
-                                <textarea name="member_verification_comment" class="form-control form-control-sm" rows="3" placeholder="ระบุสิ่งที่ต้องการให้ประธานชมรมปรับปรุงแก้ไขรายชื่อสมาชิก เช่น จำนวนคณะไม่ครบตามเกณฑ์..." required></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-warning text-dark w-100 py-2 shadow-sm">
-                                <i class="fa-solid fa-pen-to-square me-1"></i> ส่งกลับให้แก้ไขรายชื่อ
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modal: Edit Club Info -->
-<div class="modal fade" id="editModal<?= (int) $row['id'] ?>" tabindex="-1">
+<div class="modal fade" id="editModal<?= (int)$row['id'] ?>" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header modal-header--brand">
-                <h5 class="modal-title">แก้ไขข้อมูลชมรม</h5>
+                <h5 class="modal-title text-white">แก้ไขข้อมูลชมรม: <?= e($row['club_name']) ?></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" action="<?= url('backoffice/clubs/update') ?>" enctype="multipart/form-data">
-                <div class="modal-body">
-                    <input type="hidden" name="club_id" value="<?= (int) $row['id'] ?>">
+                <div class="modal-body text-start">
+                    <input type="hidden" name="club_id" value="<?= (int)$row['id'] ?>">
                     <div class="mb-3">
                         <label class="form-label fw-bold">ชื่อชมรม</label>
                         <input type="text" name="club_name" class="form-control" value="<?= e($row['club_name']) ?>" required>
@@ -211,15 +142,22 @@
                         <textarea name="description" class="form-control" rows="4" required><?= e($row['description']) ?></textarea>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">จำกัดจำนวนสมาชิก (คน)</label>
-                            <input type="number" name="max_members" class="form-control" value="<?= (int) $row['max_members'] ?>" required>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">จำกัดสมาชิก (คน)</label>
+                            <input type="number" name="max_members" class="form-control" value="<?= (int)$row['max_members'] ?>" required>
                         </div>
                         <?php if ($role === 'admin' || $role === 'staff'): ?>
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">ปีการศึกษาที่เปิดรับ</label>
+                            <select name="academic_year" class="form-select">
+                                <?php foreach ($academicYears as $ay): ?>
+                                    <option value="<?= e($ay['year_label']) ?>" <?= ($row['academic_year'] ?? '') === $ay['year_label'] ? 'selected' : '' ?>><?= e($ay['year_label']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
                             <label class="form-label fw-bold">รหัสนักศึกษาประธานชมรม</label>
                             <input type="text" name="pres_student_id" class="form-control" value="<?= e($row['pres_id']) ?>" placeholder="เว้นว่างถ้าไม่มี">
-                            <small class="text-muted">ระบบจะอัปเดตยศให้รหัสนี้เป็นประธานอัตโนมัติ</small>
                         </div>
                         <?php endif; ?>
                     </div>
@@ -229,7 +167,7 @@
                             <input type="file" name="logo" class="form-control" accept="image/*">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">อัปโหลด QR Code ใหม่</label>
+                            <label class="form-label fw-bold">อัปโหลด QR Code กลุ่มไลน์ใหม่</label>
                             <input type="file" name="qr_code" class="form-control" accept="image/*">
                         </div>
                     </div>
@@ -245,26 +183,52 @@
 <?php endforeach; ?>
 
 <?php if ($role === 'admin' || $role === 'staff'): ?>
+<!-- Modal: เจ้าหน้าที่เพิ่มชมรมใหม่ด้วยมือ -->
 <div class="modal fade" id="addClubModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header modal-header--gold">
-                <h5 class="modal-title fw-bold">สร้างชมรมใหม่</h5>
+                <h5 class="modal-title fw-bold text-white"><i class="fa-solid fa-plus-circle me-2"></i>เพิ่มข้อมูลชมรมด้วยมือ</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" action="<?= url('backoffice/clubs/store') ?>" enctype="multipart/form-data">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">ชื่อชมรม</label>
-                        <input type="text" name="club_name" class="form-control" required>
+                <div class="modal-body text-start">
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label fw-bold">ชื่อชมรม <span class="text-danger">*</span></label>
+                            <input type="text" name="club_name" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">ปีการศึกษา <span class="text-danger">*</span></label>
+                            <select name="academic_year" class="form-select" required>
+                                <?php foreach ($academicYears as $ay): ?>
+                                    <option value="<?= e($ay['year_label']) ?>" <?= !empty($ay['is_current']) ? 'selected' : '' ?>><?= e($ay['year_label']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-bold">รายละเอียด</label>
-                        <textarea name="description" class="form-control" rows="4" required></textarea>
+                        <label class="form-label fw-bold">รายละเอียดชมรม <span class="text-danger">*</span></label>
+                        <textarea name="description" class="form-control" rows="3" required></textarea>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">จำกัดจำนวนสมาชิก (คน)</label>
-                        <input type="number" name="max_members" class="form-control" value="50" required>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">จำกัดจำนวนสมาชิก (คน)</label>
+                            <input type="number" name="max_members" class="form-control" value="50" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">รหัสนักศึกษาประธานชมรม</label>
+                            <input type="text" name="pres_student_id" class="form-control" placeholder="ไม่บังคับ">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">อาจารย์ที่ปรึกษาหลัก</label>
+                            <select name="advisor_id" class="form-select">
+                                <option value="">-- เลือกอาจารย์ (ไม่บังคับ) --</option>
+                                <?php foreach ($advisorsList as $adv): ?>
+                                    <option value="<?= (int)$adv['id'] ?>"><?= e($adv['name']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -272,14 +236,14 @@
                             <input type="file" name="logo" class="form-control" accept="image/*">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">QR Code</label>
+                            <label class="form-label fw-bold">QR Code กลุ่มไลน์ชมรม</label>
                             <input type="file" name="qr_code" class="form-control" accept="image/*">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button>
-                    <button type="submit" class="btn-primary-custom">สร้างชมรม</button>
+                    <button type="submit" class="btn-gold-custom fw-bold">สร้างชมรมและขึ้นหน้าเว็บทันที</button>
                 </div>
             </form>
         </div>

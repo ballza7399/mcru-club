@@ -26,6 +26,9 @@ class Database
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
 
+        // ตั้งค่า Timezone ของฐานข้อมูลให้ตรงกับเวลาประเทศไทย (+07:00) ทุก session
+        self::$instance->exec("SET time_zone = '+07:00'");
+
         return self::$instance;
     }
 

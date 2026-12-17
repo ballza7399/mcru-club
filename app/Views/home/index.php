@@ -51,9 +51,15 @@
 <div class="row mb-5">
     <div class="col-12">
         <div class="card-custom p-4 bg-white border-0 shadow-sm rounded-4" style="border: 1px solid var(--border) !important;">
-            <h4 class="text-primary-custom fw-bold mb-4">
-                <i class="fa-solid fa-graduation-cap text-warning me-2"></i>ชมรมและสถานะการสมัครของฉัน
-            </h4>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                <h4 class="text-primary-custom fw-bold m-0">
+                    <i class="fa-solid fa-graduation-cap text-warning me-2"></i>ชมรมของฉัน (ปีการศึกษา <?= e($currentAcademicYear ?? getCurrentAcademicYear()) ?>)
+                    <span class="badge bg-primary rounded-pill ms-2 fs-6"><?= count($myClubs) ?> / <?= (int)($maxClubsLimit ?? 2) ?> ชมรม</span>
+                </h4>
+                <a href="<?= url('print/my-clubs') ?>" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                    <i class="fa-solid fa-print me-1"></i> พิมพ์หลักฐานการสมัครชมรม
+                </a>
+            </div>
             
             <div class="row g-4">
                 <?php 
@@ -67,7 +73,7 @@
                         <h6 class="fw-bold text-muted mb-3"><i class="fa-solid fa-circle-check text-success me-2"></i>ชมรมที่เป็นสมาชิก (<?= count($myClubs) ?>)</h6>
                         <div class="d-flex flex-column gap-3">
                             <?php foreach ($myClubs as $mc): ?>
-                                <div class="p-3 bg-light rounded-3 d-flex align-items-center justify-content-between border">
+                                <div class="p-3 bg-light rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-2 border">
                                     <div class="d-flex align-items-center">
                                         <?php if (assetExists($mc['club_logo'])): ?>
                                             <img src="<?= asset($mc['club_logo']) ?>" class="rounded-circle me-3" style="width:48px;height:48px;object-fit:cover;border:2px solid var(--border);" alt="">
@@ -76,11 +82,14 @@
                                         <?php endif; ?>
                                         <div>
                                             <h6 class="fw-bold m-0 text-dark"><?= e($mc['club_name']) ?></h6>
-                                            <small class="text-muted"><i class="fa-solid fa-user-tag me-1 text-primary"></i>ตำแหน่ง: <span class="badge bg-secondary"><?= e($mc['member_role']) ?></span></small>
+                                            <div class="small text-muted mt-1">
+                                                <i class="fa-solid fa-user-tag me-1 text-primary"></i>ตำแหน่ง: <span class="badge bg-secondary"><?= e($mc['member_role'] ?: 'สมาชิกชมรม') ?></span>
+                                                <span class="ms-2"><i class="fa-regular fa-clock me-1 text-success"></i>สมัครเมื่อ: <strong><?= formatThaiDateTime($mc['joined_at'] ?? null, true) ?></strong></span>
+                                            </div>
                                         </div>
                                     </div>
                                     <a href="<?= url('clubs/detail/' . (int)$mc['id']) ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                        เข้าสู่หน้าชมรม <i class="fa-solid fa-circle-chevron-right ms-1"></i>
+                                        ดูหน้าชมรม / QR ไลน์ <i class="fa-solid fa-circle-chevron-right ms-1"></i>
                                     </a>
                                 </div>
                             <?php endforeach; ?>

@@ -10,10 +10,18 @@ $uri = $_SERVER['REQUEST_URI'] ?? '';
 $activePage = 'dashboard';
 if (str_contains($uri, 'backoffice/clubs/members')) {
     $activePage = 'members';
+} elseif (str_contains($uri, 'backoffice/clubs/advisors')) {
+    $activePage = 'advisors';
 } elseif (str_contains($uri, 'backoffice/clubs/requests')) {
     $activePage = 'requests';
 } elseif (str_contains($uri, 'backoffice/clubs')) {
     $activePage = 'clubs';
+} elseif (str_contains($uri, 'backoffice/archive')) {
+    $activePage = 'archive';
+} elseif (str_contains($uri, 'backoffice/academic-years')) {
+    $activePage = 'academic_years';
+} elseif (str_contains($uri, 'backoffice/documents')) {
+    $activePage = 'documents';
 } elseif (str_contains($uri, 'backoffice/applications')) {
     $activePage = 'applications';
 } elseif (str_contains($uri, 'backoffice/roles')) {
@@ -37,6 +45,8 @@ if (str_contains($uri, 'backoffice/clubs/members')) {
 } elseif (str_contains($uri, 'backoffice/settings/proposal')) {
     $activePage = 'proposal_settings';
 }
+$pendingReqCount = getPendingRequestBadgeCount();
+$curRole = $_SESSION['role'] ?? '';
 
 ?>
 <!DOCTYPE html>
@@ -88,30 +98,48 @@ window.addEventListener('error', function(e) {
                     
                     <!-- กลุ่มการจัดการชมรม -->
                     <?php 
-                    $showClubCategory = hasBackofficePermission('manage_clubs') || hasBackofficePermission('manage_club_info') || hasBackofficePermission('manage_club_proposals') || hasBackofficePermission('manage_club_members') || hasBackofficePermission('manage_club_roles');
+                    $showClubCategory = in_array($curRole, ['admin', 'staff', 'advisor', 'president'], true);
                     if ($showClubCategory): 
                     ?>
                         <div class="sidebar-category-header text-uppercase text-muted fw-bold mb-1 mt-3 px-2" style="font-size: 0.72rem; letter-spacing: 0.5px;">
-                            การจัดการชมรม
+                            จัดการชมรม & เอกสาร
                         </div>
-                        <?php if (hasBackofficePermission('manage_clubs') || hasBackofficePermission('manage_club_info')): ?>
-                            <a class="nav-link admin-sidebar-link <?= $activePage === 'clubs' ? 'active' : '' ?>" href="<?= url('backoffice/clubs') ?>">
-                                <i class="fa-solid fa-layer-group me-2"></i>จัดการข้อมูลชมรม
+                        <?php if (in_array($curRole, ['admin', 'staff', 'advisor'], true)): ?>
+                            <a class="nav-link admin-sidebar-link d-flex justify-content-between align-items-center <?= $activePage === 'requests' ? 'active' : '' ?>" href="<?= url('backoffice/clubs/requests') ?>">
+                                <span><i class="fa-solid fa-file-signature me-2"></i><?= $curRole === 'advisor' ? 'ตรวจเอกสารจัดตั้ง/ต่ออายุ' : 'คำขอจัดตั้ง & ต่ออายุชมรม' ?></span>
+                                <?php if ($pendingReqCount > 0): ?>
+                                    <span class="badge rounded-pill bg-warning text-dark"><?= $pendingReqCount ?></span>
+                                <?php endif; ?>
                             </a>
                         <?php endif; ?>
-                        <?php if (hasBackofficePermission('manage_club_proposals')): ?>
-                            <a class="nav-link admin-sidebar-link <?= $activePage === 'requests' ? 'active' : '' ?>" href="<?= url('backoffice/clubs/requests') ?>">
-                                <i class="fa-solid fa-file-signature me-2"></i>ตรวจสอบการขอจัดตั้งชมรม
+                        <?php if ($curRole === 'president'): ?>
+                            <a class="nav-link admin-sidebar-link" href="<?= url('cluboffice/renewal') ?>">
+                                <i class="fa-solid fa-rotate me-2"></i>ยื่นคำขอต่ออายุชมรม
+                            </a>
+                            <a class="nav-link admin-sidebar-link" href="<?= url('cluboffice') ?>">
+                                <i class="fa-solid fa-house-laptop me-2"></i>เข้าสู่ระบบจัดการชมรมของฉัน
                             </a>
                         <?php endif; ?>
-                        <?php if (hasBackofficePermission('manage_club_members')): ?>
-                            <a class="nav-link admin-sidebar-link <?= $activePage === 'applications' ? 'active' : '' ?>" href="<?= url('backoffice/applications') ?>">
-                                <i class="fa-solid fa-user-check me-2"></i>จัดการคำขอสมัครสมาชิก
+                        <a class="nav-link admin-sidebar-link <?= $activePage === 'clubs' ? 'active' : '' ?>" href="<?= url('backoffice/clubs') ?>">
+                            <i class="fa-solid fa-layer-group me-2"></i>จัดการข้อมูลชมรม
+                        </a>
+                        <a class="nav-link admin-sidebar-link <?= $activePage === 'members' ? 'active' : '' ?>" href="<?= url('backoffice/clubs/members') ?>">
+                            <i class="fa-solid fa-users me-2"></i>รายชื่อสมาชิกชมรม
+                        </a>
+                        <?php if (in_array($curRole, ['admin', 'staff', 'advisor'], true)): ?>
+                            <a class="nav-link admin-sidebar-link <?= $activePage === 'advisors' ? 'active' : '' ?>" href="<?= url('backoffice/clubs/advisors') ?>">
+                                <i class="fa-solid fa-chalkboard-user me-2"></i>อาจารย์ที่ปรึกษาชมรม
                             </a>
                         <?php endif; ?>
-                        <?php if (hasBackofficePermission('manage_club_roles')): ?>
-                            <a class="nav-link admin-sidebar-link <?= $activePage === 'members' ? 'active' : '' ?>" href="<?= url('backoffice/clubs/members') ?>">
-                                <i class="fa-solid fa-users me-2"></i>จัดการสมาชิก & ตำแหน่ง
+                        <a class="nav-link admin-sidebar-link <?= $activePage === 'applications' ? 'active' : '' ?>" href="<?= url('backoffice/applications') ?>">
+                            <i class="fa-solid fa-clock-rotate-left me-2"></i>ประวัติการสมัครเข้าชมรม
+                        </a>
+                        <a class="nav-link admin-sidebar-link <?= $activePage === 'archive' ? 'active' : '' ?>" href="<?= url('backoffice/archive') ?>">
+                            <i class="fa-solid fa-box-archive me-2"></i>ข้อมูลย้อนหลังรายปีการศึกษา
+                        </a>
+                        <?php if (hasBackofficePermission('manage_document_templates')): ?>
+                            <a class="nav-link admin-sidebar-link <?= $activePage === 'documents' ? 'active' : '' ?>" href="<?= url('backoffice/documents') ?>">
+                                <i class="fa-solid fa-file-pdf me-2"></i>แบบฟอร์มจัดตั้ง/ต่ออายุ
                             </a>
                         <?php endif; ?>
                     <?php endif; ?>
@@ -151,7 +179,7 @@ window.addEventListener('error', function(e) {
                         </div>
                         <?php if (hasBackofficePermission('manage_users')): ?>
                             <a class="nav-link admin-sidebar-link <?= $activePage === 'users' ? 'active' : '' ?>" href="<?= url('backoffice/users') ?>">
-                                <i class="fa-solid fa-users-gear me-2"></i>จัดการผู้ใช้ในระบบ
+                                <i class="fa-solid fa-users-gear me-2"></i>รายชื่อสมาชิก & ผู้ใช้งาน
                             </a>
                         <?php endif; ?>
                         <?php if (hasBackofficePermission('manage_roles')): ?>
@@ -163,12 +191,17 @@ window.addEventListener('error', function(e) {
 
                     <!-- กลุ่มการตั้งค่าระบบ -->
                     <?php 
-                    $showSettingsCategory = hasBackofficePermission('manage_faculties') || hasBackofficePermission('manage_pdpa') || hasBackofficePermission('manage_footer') || hasBackofficePermission('manage_mourning') || hasBackofficePermission('manage_opengraph') || hasBackofficePermission('manage_proposal_period');
+                    $showSettingsCategory = hasBackofficePermission('manage_academic_years') || hasBackofficePermission('manage_faculties') || hasBackofficePermission('manage_pdpa') || hasBackofficePermission('manage_footer') || hasBackofficePermission('manage_mourning') || hasBackofficePermission('manage_opengraph') || hasBackofficePermission('manage_proposal_period');
                     if ($showSettingsCategory): 
                     ?>
                         <div class="sidebar-category-header text-uppercase text-muted fw-bold mb-1 mt-3 px-2" style="font-size: 0.72rem; letter-spacing: 0.5px;">
                             การตั้งค่าระบบ
                         </div>
+                        <?php if (hasBackofficePermission('manage_academic_years')): ?>
+                            <a class="nav-link admin-sidebar-link <?= $activePage === 'academic_years' ? 'active' : '' ?>" href="<?= url('backoffice/academic-years') ?>">
+                                <i class="fa-solid fa-calendar-week me-2"></i>จัดการปีการศึกษา
+                            </a>
+                        <?php endif; ?>
                         <?php if (hasBackofficePermission('manage_faculties')): ?>
                             <a class="nav-link admin-sidebar-link <?= $activePage === 'faculties' ? 'active' : '' ?>" href="<?= url('backoffice/faculties') ?>">
                                 <i class="fa-solid fa-building-columns me-2"></i>จัดการคณะ & สาขาวิชา
@@ -383,12 +416,12 @@ document.addEventListener('click', function(e) {
     const a = e.target.closest('a');
     if (!a) return;
     
-    // Skip external links, downloads, hash links, or target="_blank"
+    // Skip external links, downloads, export endpoints, hash links, or target="_blank"
     if (a.getAttribute('target') === '_blank' || a.hasAttribute('download')) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     
     const href = a.getAttribute('href');
-    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+    if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.includes('/export') || href.includes('/download/')) return;
     
     try {
         const targetUrl = new URL(a.href);

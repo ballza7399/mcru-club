@@ -1,232 +1,270 @@
-<div class="mb-3">
-    <a href="<?= url('backoffice/clubs/requests') ?>" class="btn btn-sm btn-outline-secondary">
-        <i class="fa-solid fa-arrow-left me-1"></i> ย้อนกลับไปรายการคำขอ
+<?php
+/**
+ * @var array $req
+ * @var array $advisors
+ * @var bool $canAdvisorAct
+ * @var bool $canStaffAct
+ * @var string $role
+ */
+$isRenewal = $req['request_type'] === 'renewal';
+$typeLabel = $isRenewal ? 'คำขอต่ออายุชมรม' : 'คำขอจัดตั้งชมรมใหม่';
+?>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="<?= url('backoffice/clubs/requests') ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+        <i class="fa-solid fa-arrow-left me-1"></i> ย้อนกลับรายการคำขอ
     </a>
-</div>
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="text-primary-custom fw-bold m-0">
-        <i class="fa-solid fa-file-invoice me-2"></i> รายละเอียดคำเสนอขอก่อตั้งชมรม: <?= e($club['club_name']) ?>
-    </h4>
-</div>
-
-<?php if (!empty($club['rejection_reason'])): ?>
-<div class="alert alert-warning border border-warning-subtle d-flex align-items-start mb-4 shadow-sm" style="background-color: #fffdf5; border-radius: 12px;">
-    <i class="fa-solid fa-circle-exclamation fs-5 me-3 text-warning mt-1"></i>
-    <div>
-        <strong class="d-block text-warning-ink mb-1">เหตุผลจากการพิจารณาครั้งล่าสุด:</strong>
-        <span class="text-dark" style="white-space: pre-wrap; font-size: 0.95rem;"><?= e($club['rejection_reason']) ?></span>
+    <div class="d-flex gap-2">
+        <a href="<?= url('print/request/' . (int)$req['id']) ?>" target="_blank" class="btn btn-sm btn-dark rounded-pill px-3">
+            <i class="fa-solid fa-print me-1"></i> ปริ้นใบคำขอและประวัติอนุมัติ
+        </a>
+        <?php if (!empty($req['document_pdf'])): ?>
+            <a href="<?= url($req['document_pdf']) ?>" target="_blank" class="btn btn-sm btn-danger rounded-pill px-3">
+                <i class="fa-solid fa-file-pdf me-1"></i> เปิด/ปริ้นไฟล์ PDF แนบ
+            </a>
+        <?php endif; ?>
     </div>
 </div>
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <span class="badge <?= $isRenewal ? 'bg-info text-dark' : 'bg-warning text-dark' ?> mb-1 px-3 py-1">
+            <?= $typeLabel ?> &bull; ปีการศึกษา <?= e($req['academic_year']) ?>
+        </span>
+        <h4 class="text-primary-custom fw-bold m-0"><?= e($req['club_name']) ?></h4>
+    </div>
+    <div><?= renderRequestStatusBadge($req['status']) ?></div>
+</div>
+
+<!-- แถบแสดงเวลาการพิจารณา (อาจารย์ที่ปรึกษา -> เจ้าหน้าที่กองพัฒฯ) -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card-custom p-3 h-100">
+            <small class="text-muted fw-bold d-block mb-1"><i class="fa-solid fa-paper-plane text-primary me-1"></i> 1. ผู้ยื่นคำขอ</small>
+            <div class="fw-bold text-dark"><?= e($req['proposer_name']) ?> (<?= e($req['proposer_student_id']) ?>)</div>
+            <small class="text-muted">ยื่นเมื่อ: <?= formatThaiDateTime($req['created_at'] ?? null, true) ?></small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-custom p-3 h-100 <?= !empty($req['advisor_reviewed_at']) ? 'border-success' : '' ?>">
+            <small class="text-muted fw-bold d-block mb-1"><i class="fa-solid fa-chalkboard-user text-warning me-1"></i> 2. การพิจารณาอาจารย์ที่ปรึกษา</small>
+            <div class="fw-bold text-dark"><?= e($req['advisor_reviewer_name'] ?: $req['advisor_user_name'] ?: $req['advisor_name'] ?: '-') ?></div>
+            <?php if (!empty($req['advisor_reviewed_at'])): ?>
+                <small class="text-success fw-bold">พิจารณาเมื่อ: <?= formatThaiDateTime($req['advisor_reviewed_at'], true) ?></small>
+            <?php else: ?>
+                <small class="text-warning">รออาจารย์ที่ปรึกษาตรวจสอบ</small>
+            <?php endif; ?>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-custom p-3 h-100 <?= $req['status'] === 'approved' ? 'border-success bg-success-subtle' : '' ?>">
+            <small class="text-muted fw-bold d-block mb-1"><i class="fa-solid fa-building-columns text-success me-1"></i> 3. การอนุมัติเจ้าหน้าที่กองพัฒฯ</small>
+            <?php if ($req['status'] === 'approved' && !empty($req['approved_at'])): ?>
+                <div class="fw-bold text-success"><?= e($req['approver_name'] ?: 'เจ้าหน้าที่กองพัฒนานักศึกษา') ?></div>
+                <small class="text-success fw-bold">อนุมัติเมื่อ: <?= formatThaiDateTime($req['approved_at'], true) ?></small>
+            <?php elseif (!empty($req['staff_reviewed_at'])): ?>
+                <div class="fw-bold text-dark"><?= e($req['staff_reviewer_name'] ?: '-') ?></div>
+                <small class="text-muted">พิจารณาเมื่อ: <?= formatThaiDateTime($req['staff_reviewed_at'], true) ?></small>
+            <?php else: ?>
+                <div class="text-muted small">รอการอนุมัติจากเจ้าหน้าที่กองพัฒฯ</div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+
+<?php if (!empty($req['advisor_comment'])): ?>
+    <div class="alert alert-light border-start border-4 border-warning shadow-sm mb-3">
+        <strong class="text-dark"><i class="fa-solid fa-comment-dots text-warning me-1"></i> ความเห็น/จุดแก้ไขจากอาจารย์ที่ปรึกษา:</strong>
+        <div class="mt-1" style="white-space: pre-wrap;"><?= e($req['advisor_comment']) ?></div>
+    </div>
+<?php endif; ?>
+
+<?php if (!empty($req['staff_comment'])): ?>
+    <div class="alert alert-light border-start border-4 border-primary shadow-sm mb-3">
+        <strong class="text-dark"><i class="fa-solid fa-comment-dots text-primary me-1"></i> ความเห็น/จุดแก้ไขจากเจ้าหน้าที่กองพัฒนานักศึกษา:</strong>
+        <div class="mt-1" style="white-space: pre-wrap;"><?= e($req['staff_comment']) ?></div>
+    </div>
 <?php endif; ?>
 
 <div class="row g-4">
-    <!-- ฝั่งซ้าย: ข้อมูลรายละเอียดชมรมและผู้ยื่นเสนอ -->
-    <div class="col-lg-8">
-        <!-- รายละเอียดชมรม -->
+    <!-- ฝั่งซ้าย: รายละเอียด + พรีวิวเอกสาร PDF -->
+    <div class="col-lg-7">
         <div class="card-custom p-4 mb-4">
             <h5 class="fw-bold text-primary-custom mb-3 pb-2 border-bottom">
-                <i class="fa-solid fa-circle-info me-2 text-primary-soft"></i>รายละเอียดชมรมเบื้องต้น
+                <i class="fa-solid fa-circle-info me-2"></i>รายละเอียดชมรมตามคำขอ
             </h5>
-            <div class="mb-4">
-                <label class="text-muted small fw-bold">ชื่อชมรม (ภาษาไทย)</label>
-                <div class="fs-5 fw-bold text-primary-custom"><?= e($club['club_name']) ?></div>
+            <div class="mb-3">
+                <label class="text-muted small fw-bold">รายละเอียดชมรม</label>
+                <div class="p-3 bg-light rounded-3 border" style="white-space: pre-wrap;"><?= e($req['description']) ?></div>
             </div>
-            
-            <div class="mb-4">
-                <label class="text-muted small fw-bold">วัตถุประสงค์ของชมรม</label>
-                <p class="text-dark bg-light p-3 rounded-3 border mb-0" style="white-space: pre-wrap; font-size: 0.95rem; line-height: 1.6;"><?= e($club['description']) ?></p>
-            </div>
-
-            <div class="mb-4">
-                <label class="text-muted small fw-bold">วัตถุประสงค์การจัดตั้ง (รายข้อ)</label>
-                <?php 
-                $objs = [];
-                if (!empty($club['objectives'])) {
-                    $objs = json_decode($club['objectives'], true) ?: [];
-                }
-                if (empty($objs)):
-                ?>
-                    <div class="text-muted small p-2 bg-light rounded border text-center">ไม่ได้ระบุวัตถุประสงค์รายข้อ</div>
-                <?php else: ?>
-                    <ul class="list-group list-group-flush border rounded overflow-hidden">
-                        <?php foreach ($objs as $idx => $obj): ?>
-                            <li class="list-group-item bg-light-subtle d-flex align-items-start py-2">
-                                <span class="badge bg-primary me-2 mt-1" style="font-size: 0.75rem;"><?= $idx + 1 ?></span>
-                                <div class="text-dark flex-grow-1"><?= e($obj) ?></div>
-                            </li>
+            <?php $objs = !empty($req['objectives']) ? (json_decode($req['objectives'], true) ?: []) : []; ?>
+            <?php if (!empty($objs)): ?>
+                <div class="mb-3">
+                    <label class="text-muted small fw-bold">วัตถุประสงค์</label>
+                    <ol class="mb-0 bg-light p-3 ps-4 rounded-3 border">
+                        <?php foreach ($objs as $o): ?>
+                            <li><?= e($o) ?></li>
                         <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
-            </div>
-
-            <div class="row g-3">
+                    </ol>
+                </div>
+            <?php endif; ?>
+            <div class="row g-3 mt-1">
                 <div class="col-md-6">
-                    <label class="text-muted small fw-bold d-block">อาจารย์ที่ปรึกษาชมรม</label>
-                    <div class="p-3 border rounded bg-light-subtle d-flex align-items-center">
-                        <i class="fa-solid fa-user-tie fa-2x text-secondary me-3"></i>
-                        <div>
-                            <div class="fw-bold text-primary-custom" style="font-size: 0.95rem;"><?= e($club['advisor_name'] ?: 'ยังไม่ได้ระบุ') ?></div>
-                            <small class="text-muted">อาจารย์ที่ปรึกษาหลัก</small>
-                        </div>
+                    <div class="p-3 bg-light rounded-3 border">
+                        <small class="text-muted d-block">จำนวนรับสมาชิกสูงสุด</small>
+                        <strong class="text-primary-custom fs-5"><?= (int)$req['max_members'] ?> คน</strong>
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <label class="text-muted small fw-bold d-block">จำนวนสมาชิกเป้าหมาย</label>
-                    <div class="p-3 border rounded bg-light-subtle d-flex align-items-center">
-                        <i class="fa-solid fa-users-gear fa-2x text-secondary me-3"></i>
-                        <div>
-                            <div class="fw-bold text-primary-custom" style="font-size: 1.1rem;"><?= (int)($club['max_members'] ?? 50) ?> <span class="text-muted fw-normal" style="font-size: 0.9rem;">คน</span></div>
-                            <small class="text-muted">จำกัดจำนวนสมาชิกสูงสุด</small>
-                        </div>
+                    <div class="p-3 bg-light rounded-3 border">
+                        <small class="text-muted d-block">ข้อมูลผู้ยื่นคำขอ</small>
+                        <strong class="text-dark"><?= e($req['proposer_name']) ?></strong>
+                        <div class="small text-muted"><?= e($req['proposer_faculty'] ?: '-') ?> / <?= e($req['proposer_major'] ?: '-') ?></div>
+                        <div class="small text-muted">โทร: <?= e($req['proposer_phone'] ?: '-') ?></div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- ข้อมูลผู้ยื่นคำขอ -->
+        <!-- พรีวิวไฟล์เอกสาร PDF แนบในหน้าเดียว -->
         <div class="card-custom p-4">
-            <h5 class="fw-bold text-primary-custom mb-3 pb-2 border-bottom">
-                <i class="fa-solid fa-id-card me-2 text-primary-soft"></i>ข้อมูลนักศึกษาผู้ยื่นคำเสนอขอจัดตั้ง
-            </h5>
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="text-muted small d-block">ชื่อ-นามสกุลผู้ยื่นคำขอ</label>
-                    <span class="fw-bold text-dark"><?= e($club['proposer_name'] ?: 'ไม่ระบุ') ?></span>
-                </div>
-                <div class="col-md-6">
-                    <label class="text-muted small d-block">รหัสนักศึกษา</label>
-                    <span class="font-monospace fw-bold text-dark"><?= e($club['proposer_student_id'] ?: 'ไม่ระบุ') ?></span>
-                </div>
-                <div class="col-md-6">
-                    <label class="text-muted small d-block">คณะ / สาขาวิชา</label>
-                    <span class="text-dark">
-                        คณะ<?= e($club['proposer_faculty'] ?: 'ไม่ระบุ') ?> 
-                        สาขาวิชา<?= e($club['proposer_major'] ?: 'ไม่ระบุ') ?>
-                    </span>
-                </div>
-                <div class="col-md-6">
-                    <label class="text-muted small d-block">เบอร์โทรศัพท์ติดต่อ</label>
-                    <span class="text-dark font-monospace fw-bold">
-                        <i class="fa-solid fa-phone text-muted me-1"></i><?= e($club['proposer_phone'] ?: 'ไม่ระบุ') ?>
-                    </span>
-                </div>
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+                <h5 class="fw-bold text-primary-custom m-0">
+                    <i class="fa-solid fa-file-pdf text-danger me-2"></i>เอกสารแนบ (PDF)
+                </h5>
+                <?php if (!empty($req['document_pdf'])): ?>
+                    <div class="d-flex gap-2">
+                        <a href="<?= url($req['document_pdf']) ?>" target="_blank" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                            <i class="fa-solid fa-up-right-from-square me-1"></i> เปิดเต็มจอ / ปริ้น PDF
+                        </a>
+                        <a href="<?= url($req['document_pdf']) ?>" download class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                            <i class="fa-solid fa-download me-1"></i> ดาวน์โหลด
+                        </a>
+                    </div>
+                <?php endif; ?>
             </div>
+            <?php if (!empty($req['document_pdf'])): ?>
+                <div class="ratio" style="--bs-aspect-ratio: 120%; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;">
+                    <iframe src="<?= url($req['document_pdf']) ?>" title="PDF Preview" style="width: 100%; height: 100%; border: none;"></iframe>
+                </div>
+            <?php else: ?>
+                <div class="text-center py-4 text-muted bg-light rounded-3 border">ไม่ได้แนบไฟล์เอกสาร PDF</div>
+            <?php endif; ?>
         </div>
     </div>
 
-    <!-- ฝั่งขวา: โลโก้, QR Code และเอกสารแนบ -->
-    <div class="col-lg-4">
-        <!-- เอกสารเสนอขอจัดตั้ง -->
-        <div class="card-custom p-4 mb-4">
-            <h5 class="fw-bold text-primary-custom mb-3 pb-2 border-bottom">
-                <i class="fa-solid fa-file-word me-2 text-primary-soft"></i>เอกสารแนบการขอจัดตั้ง
+    <!-- ฝั่งขวา: แผงพิจารณาอนุมัติ / ส่งกลับแก้ไข + สื่อชมรม -->
+    <div class="col-lg-5">
+        <!-- แผงพิจารณาอนุมัติ / แก้ไข -->
+        <div class="card-custom p-4 mb-4" style="border-top: 4px solid var(--accent-gold) !important;">
+            <h5 class="fw-bold text-primary-custom mb-3">
+                <i class="fa-solid fa-gavel text-warning me-2"></i>พิจารณาตรวจสอบเอกสาร
             </h5>
-            <?php if ($club['establishment_document']): ?>
-                <div class="p-3 border rounded text-center bg-light">
-                    <i class="fa-regular fa-file-pdf fa-3x text-danger mb-2 d-block"></i>
-                    <div class="small text-truncate mb-3 fw-bold text-dark"><?= e(basename($club['establishment_document'])) ?></div>
-                    <a href="<?= url($club['establishment_document']) ?>" class="btn btn-primary text-white w-100 shadow-sm" target="_blank">
-                        <i class="fa-solid fa-download me-1"></i> ดาวน์โหลดเอกสารแนบ
-                    </a>
+
+            <?php if ($canAdvisorAct): ?>
+                <div class="alert alert-warning small mb-3">
+                    <strong>ขั้นตอนที่ 1 (อาจารย์ที่ปรึกษา):</strong> กรุณาตรวจสอบเอกสาร PDF ด้านซ้าย หากถูกต้องกด <strong>"อนุมัติส่งต่อกองพัฒฯ"</strong> หรือระบุจุดแก้ไขแล้วกด <strong>"ส่งกลับแก้ไข"</strong>
+                </div>
+                <form method="POST" action="<?= url('backoffice/clubs/requests/action') ?>">
+                    <input type="hidden" name="request_id" value="<?= (int)$req['id'] ?>">
+                    <input type="hidden" id="review-action" name="action" value="">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">กล่องข้อความแจ้งจุดแก้ไข / ความเห็นของอาจารย์ที่ปรึกษา</label>
+                        <div class="field">
+                            <textarea name="comment" class="field__control pt-3" rows="4" style="height: auto;" placeholder="ระบุจุดที่ต้องแก้ไข (จำเป็นหากกดส่งกลับแก้ไข) หรือความเห็นประกอบการอนุมัติ..."></textarea>
+                            <i class="fa-solid fa-comment-dots field__icon" style="top: 22px;"></i>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success py-2 fw-bold"
+                                onclick="document.getElementById('review-action').value='advisor_approve'; this.form.setAttribute('data-confirm', 'ยืนยันอนุมัติเอกสารนี้และส่งต่อให้เจ้าหน้าที่กองพัฒนานักศึกษาพิจารณา?'); this.form.setAttribute('data-confirm-color', '#198754');">
+                            <i class="fa-solid fa-circle-check me-1"></i> อนุมัติ (ส่งต่อให้เจ้าหน้าที่กองพัฒฯ)
+                        </button>
+                        <button type="submit" class="btn btn-warning text-dark py-2 fw-bold"
+                                onclick="document.getElementById('review-action').value='advisor_correct'; this.form.setAttribute('data-confirm', 'ยืนยันส่งกลับแก้ไข? (ต้องระบุข้อความแจ้งจุดแก้ไขด้านบน)'); this.form.setAttribute('data-confirm-color', '#f59e0b');">
+                            <i class="fa-solid fa-pen-to-square me-1"></i> ส่งกลับแก้ไข
+                        </button>
+                    </div>
+                </form>
+
+            <?php elseif ($canStaffAct): ?>
+                <div class="alert alert-primary small mb-3">
+                    <strong>ขั้นตอนที่ 2 (เจ้าหน้าที่กองพัฒฯ):</strong> เอกสารผ่านอาจารย์ที่ปรึกษาแล้ว เมื่อกด <strong>"อนุมัติ"</strong> รายชื่อชมรมจะขึ้นสู่หน้าเว็บไซต์โดยอัตโนมัติพร้อมบันทึกวัน-เวลาอนุมัติ
+                </div>
+                <form method="POST" action="<?= url('backoffice/clubs/requests/action') ?>">
+                    <input type="hidden" name="request_id" value="<?= (int)$req['id'] ?>">
+                    <input type="hidden" id="review-action" name="action" value="">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">กล่องข้อความแจ้งจุดแก้ไข / หมายเหตุการอนุมัติ</label>
+                        <div class="field">
+                            <textarea name="comment" class="field__control pt-3" rows="4" style="height: auto;" placeholder="ระบุข้อความแจ้งจุดแก้ไข (จำเป็นหากส่งกลับแก้ไข/ไม่อนุมัติ) หรือหมายเหตุ..."></textarea>
+                            <i class="fa-solid fa-comment-dots field__icon" style="top: 22px;"></i>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success py-2 fw-bold"
+                                onclick="document.getElementById('review-action').value='staff_approve'; this.form.setAttribute('data-confirm', 'ยืนยันอนุมัติ<?= $typeLabel ?>นี้? รายชื่อชมรมจะเผยแพร่ขึ้นหน้าเว็บไซต์อัตโนมัติทันที'); this.form.setAttribute('data-confirm-color', '#198754');">
+                            <i class="fa-solid fa-circle-check me-1"></i> อนุมัติ (ขึ้นหน้าเว็บอัตโนมัติ)
+                        </button>
+                        <button type="submit" class="btn btn-warning text-dark py-2 fw-bold"
+                                onclick="document.getElementById('review-action').value='staff_correct'; this.form.setAttribute('data-confirm', 'ยืนยันส่งกลับให้ผู้ยื่นแก้ไขเอกสาร? (ต้องกรอกจุดแก้ไขด้านบน)'); this.form.setAttribute('data-confirm-color', '#f59e0b');">
+                            <i class="fa-solid fa-pen-to-square me-1"></i> ส่งกลับแก้ไข
+                        </button>
+                        <button type="submit" class="btn btn-outline-danger py-2"
+                                onclick="document.getElementById('review-action').value='staff_reject'; this.form.setAttribute('data-confirm', 'ยืนยันไม่อนุมัติคำขอนี้? (ต้องระบุเหตุผลด้านบน)'); this.form.setAttribute('data-confirm-color', '#dc3545');">
+                            <i class="fa-solid fa-circle-xmark me-1"></i> ไม่อนุมัติ
+                        </button>
+                    </div>
+                </form>
+
+            <?php elseif ($req['status'] === 'pending_advisor' && $role === 'staff'): ?>
+                <div class="alert alert-warning mb-0 small">
+                    <i class="fa-solid fa-lock me-1"></i> คำขอนี้กำลังรอ <strong>อาจารย์ที่ปรึกษา (<?= e($req['advisor_user_name'] ?: $req['advisor_name'] ?: '-') ?>)</strong> ตรวจสอบและอนุมัติก่อน จึงจะสามารถดำเนินการในส่วนของเจ้าหน้าที่กองพัฒฯ ได้
+                </div>
+            <?php elseif ($req['status'] === 'approved'): ?>
+                <div class="alert alert-success mb-0">
+                    <div class="fw-bold"><i class="fa-solid fa-circle-check me-1"></i> อนุมัติเรียบร้อยแล้ว</div>
+                    <div class="small mt-1">วันที่อนุมัติ: <strong><?= formatThaiDateTime($req['approved_at'] ?? null, true) ?></strong></div>
+                    <div class="small">ผู้อนุมัติ: <strong><?= e($req['approver_name'] ?: '-') ?></strong></div>
+                    <?php if (!empty($req['club_id'])): ?>
+                        <a href="<?= url('clubs/detail/' . (int)$req['club_id']) ?>" target="_blank" class="btn btn-sm btn-success rounded-pill mt-2">
+                            <i class="fa-solid fa-globe me-1"></i> เปิดดูหน้าชมรมบนเว็บ
+                        </a>
+                    <?php endif; ?>
                 </div>
             <?php else: ?>
-                <div class="text-center py-4 text-muted bg-light rounded border">
-                    <i class="fa-regular fa-file-excel fa-2x mb-2 text-secondary"></i>
-                    <div class="small">ไม่ได้แนบไฟล์เอกสารประกอบ</div>
+                <div class="alert alert-secondary mb-0 small">
+                    สถานะปัจจุบันไม่สามารถดำเนินการได้ในขณะนี้ (<?= strip_tags(renderRequestStatusBadge($req['status'])) ?>)
                 </div>
             <?php endif; ?>
         </div>
 
-        <!-- โลโก้และคิวอาร์โค้ด -->
+        <!-- โลโก้และ QR Code -->
         <div class="card-custom p-4 text-center">
-            <h5 class="fw-bold text-primary-custom text-start mb-3 pb-2 border-bottom">
-                <i class="fa-regular fa-image me-2 text-primary-soft"></i>สื่อและสัญลักษณ์ชมรม
-            </h5>
-            
-            <div class="mb-4">
-                <label class="text-muted small fw-bold d-block mb-2">ตราสัญลักษณ์ / โลโก้ชมรม</label>
-                <?php if (assetExists($club['club_logo'])): ?>
-                    <img src="<?= asset($club['club_logo']) ?>" class="img-thumbnail rounded-circle shadow-sm" style="width:130px; height:130px; object-fit:cover;" alt="Logo Preview">
-                <?php else: ?>
-                    <div class="mx-auto rounded-circle bg-light border d-flex align-items-center justify-content-center" style="width:130px; height:130px;">
-                        <i class="fa-solid fa-image fa-2x text-muted"></i>
-                    </div>
-                    <small class="text-muted d-block mt-2">ไม่มีตราสัญลักษณ์</small>
-                <?php endif; ?>
-            </div>
-            
-            <div>
-                <label class="text-muted small fw-bold d-block mb-2">QR Code สำหรับรับสมาชิก</label>
-                <?php if (assetExists($club['qr_code'])): ?>
-                    <img src="<?= asset($club['qr_code']) ?>" class="img-thumbnail rounded shadow-sm" style="width:130px; height:130px; object-fit:cover;" alt="QR Code Preview">
-                <?php else: ?>
-                    <div class="mx-auto rounded bg-light border d-flex align-items-center justify-content-center" style="width:130px; height:130px;">
-                        <i class="fa-solid fa-qrcode fa-2x text-muted"></i>
-                    </div>
-                    <small class="text-muted d-block mt-2">ไม่มี QR Code</small>
-                <?php endif; ?>
+            <h6 class="fw-bold text-primary-custom text-start mb-3 pb-2 border-bottom">
+                <i class="fa-regular fa-image me-2"></i>โลโก้ & QR Code กลุ่มไลน์
+            </h6>
+            <div class="row g-3">
+                <div class="col-6">
+                    <small class="text-muted d-block mb-2">โลโก้ชมรม</small>
+                    <?php if (assetExists($req['club_logo'])): ?>
+                        <img src="<?= asset($req['club_logo']) ?>" class="img-thumbnail rounded-circle" style="width:100px;height:100px;object-fit:cover;" alt="Logo">
+                    <?php else: ?>
+                        <div class="mx-auto rounded-circle bg-light border d-flex align-items-center justify-content-center" style="width:100px;height:100px;"><i class="fa-solid fa-image text-muted"></i></div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-6">
+                    <small class="text-muted d-block mb-2">QR Code กลุ่มไลน์</small>
+                    <?php if (assetExists($req['qr_code'])): ?>
+                        <img src="<?= asset($req['qr_code']) ?>" class="img-thumbnail rounded" style="width:100px;height:100px;object-fit:cover;" alt="QR">
+                    <?php else: ?>
+                        <div class="mx-auto rounded bg-light border d-flex align-items-center justify-content-center" style="width:100px;height:100px;"><i class="fa-solid fa-qrcode text-muted"></i></div>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
     </div>
-</div>
-
-<!-- ส่วนคำสั่งพิจารณาและจัดการคำขอ -->
-<div class="card-custom p-4 mt-4" style="border-top: 3px solid var(--accent-gold) !important;">
-    <h5 class="fw-bold text-primary-custom mb-3">
-        <i class="fa-solid fa-gavel me-2 text-primary-soft"></i>การพิจารณาตรวจสอบคำเสนอขอก่อตั้งชมรม
-    </h5>
-    <form method="POST" action="<?= url('backoffice/clubs/requests/action') ?>">
-        <input type="hidden" name="club_id" value="<?= (int)$club['id'] ?>">
-        <input type="hidden" id="form-action" name="action" value="">
-        
-        <div class="mb-4">
-            <label class="form-label text-dark fw-bold mb-2">ระบุหมายเหตุ / เหตุผลการพิจารณา (กรณีส่งกลับแก้ไข หรือปฏิเสธจำเป็นต้องระบุ)</label>
-            <div class="field">
-                <textarea name="rejection_reason" class="field__control pt-3" rows="4" style="height: auto;" placeholder="กรุณาระบุสิ่งที่ต้องการให้นักศึกษาแก้ไขข้อมูล หรือเหตุผลการปฏิเสธจัดตั้ง..."></textarea>
-                <i class="fa-solid fa-comment-dots field__icon" style="top: 24px;"></i>
-            </div>
-        </div>
-
-        <div class="d-flex justify-content-between align-items-center border-top pt-3 flex-wrap gap-2">
-            <div>
-                <span class="text-muted small">สถานะการเสนอขอในปัจจุบัน:</span>
-                <?php if ($club['status'] === 'approved'): ?>
-                    <span class="badge bg-success ms-1"><i class="fa-solid fa-circle-check me-1"></i>อนุมัติจัดตั้งแล้ว</span>
-                <?php elseif ($club['status'] === 'pending'): ?>
-                    <span class="badge bg-warning text-dark ms-1"><i class="fa-solid fa-spinner fa-spin me-1"></i>รอตรวจสอบเอกสาร</span>
-                <?php elseif ($club['status'] === 'correcting'): ?>
-                    <span class="badge bg-info text-white ms-1"><i class="fa-solid fa-pen-to-square me-1"></i>ส่งกลับแก้ไขเอกสาร</span>
-                <?php else: ?>
-                    <span class="badge bg-danger ms-1"><i class="fa-solid fa-circle-xmark me-1"></i>ปฏิเสธจัดตั้ง</span>
-                <?php endif; ?>
-            </div>
-            
-            <div class="d-flex gap-2">
-                <?php if ($club['status'] !== 'approved'): ?>
-                    <!-- ปุ่มอนุมัติจัดตั้งชมรม -->
-                    <button type="submit" class="btn btn-success px-4 py-2 text-white" 
-                            onclick="document.getElementById('form-action').value='approve'; this.form.setAttribute('data-confirm', 'ยืนยันการพิจารณาอนุมัติจัดตั้งชมรมนี้ในระยะแรก? นักศึกษาจะได้รับยศเป็นประธานชมรมและสามารถรวบรวมสมาชิกได้ต่อไป'); this.form.setAttribute('data-confirm-color', '#198754');">
-                        <i class="fa-solid fa-circle-check me-1"></i> อนุมัติจัดตั้งชมรม
-                    </button>
-                    
-                    <!-- ปุ่มส่งกลับแก้ไขข้อมูล -->
-                    <button type="submit" class="btn btn-warning px-4 py-2 text-dark" 
-                            onclick="document.getElementById('form-action').value='correct'; this.form.setAttribute('data-confirm', 'ยืนยันการส่งคำขอนี้กลับแก้ไขเพิ่มเติมให้นักศึกษา? (ต้องกรอกหมายเหตุ/เหตุผลด้านบน)'); this.form.setAttribute('data-confirm-color', '#ffc107');">
-                        <i class="fa-solid fa-pen-to-square me-1"></i> ส่งกลับแก้ไข
-                    </button>
-                    
-                    <!-- ปุ่มปฏิเสธจัดตั้งชมรม -->
-                    <button type="submit" class="btn btn-danger px-4 py-2 text-white" 
-                            onclick="document.getElementById('form-action').value='reject'; this.form.setAttribute('data-confirm', 'ยืนยันปฏิเสธการจัดตั้งชมรมนี้อย่างถาวร? (ต้องกรอกหมายเหตุ/เหตุผลด้านบน)'); this.form.setAttribute('data-confirm-color', '#dc3545');">
-                        <i class="fa-solid fa-circle-xmark me-1"></i> ปฏิเสธจัดตั้ง
-                    </button>
-                <?php else: ?>
-                    <button type="button" class="btn btn-secondary px-4 py-2" disabled>
-                        <i class="fa-solid fa-lock me-1"></i> คำขอนี้ได้รับการพิจารณาอนุมัติเสร็จสิ้นแล้ว
-                    </button>
-                <?php endif; ?>
-            </div>
-        </div>
-    </form>
 </div>

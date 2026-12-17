@@ -11,9 +11,16 @@
 <div class="academic-hero-banner text-center text-white py-5 px-4 mb-5 position-relative rounded-4 overflow-hidden">
     <div class="academic-pattern"></div>
     <div class="position-relative z-index-2 py-3">
-        <span class="badge badge-academic-accent mb-2">MCRU CLUBS DIRECTORY</span>
+        <span class="badge badge-academic-accent mb-2">MCRU CLUBS DIRECTORY &bull; ปีการศึกษา <?= e($currentAcademicYear ?? getCurrentAcademicYear()) ?></span>
         <h1 class="display-5 fw-bold mb-2 text-white">ค้นหาและเข้าร่วมชมรม</h1>
-        <p class="mb-0 text-white opacity-75 col-md-8 mx-auto fw-light">เลือกชมรมที่ตรงกับความสนใจของคุณ ร่วมกิจกรรม พัฒนาศักยภาพ และสร้างมิตรภาพใหม่ ๆ ไปกับเพื่อนนักศึกษา</p>
+        <p class="mb-0 text-white opacity-75 col-md-8 mx-auto fw-light">เลือกชมรมที่ตรงกับความสนใจของคุณ สมัครได้สูงสุด <?= (int)($maxClubsLimit ?? 2) ?> ชมรมต่อปีการศึกษา และสแกน QR กลุ่มไลน์ได้ทันทีหลังสมัครเสร็จ</p>
+        <?php if (!empty($_SESSION['user_id']) && in_array($_SESSION['role'] ?? '', ['student', 'president'], true)): ?>
+            <div class="mt-3">
+                <span class="badge bg-warning text-dark rounded-pill px-4 py-2 fs-6 shadow-sm">
+                    <i class="fa-solid fa-id-badge me-1"></i> คุณเข้าร่วมชมรมแล้ว <?= (int)($joinedCount ?? 0) ?> / <?= (int)($maxClubsLimit ?? 2) ?> ชมรม
+                </span>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -97,7 +104,9 @@
                                 <span class="member-badge member-badge--<?= $tone ?>">
                                     <i class="fa-solid fa-users me-1"></i><?= $cur ?> / <?= $max ?> คน
                                 </span>
-                                <?php if ($isFull): ?>
+                                <?php if (in_array((int)$row['id'], $joinedClubIds ?? [], true)): ?>
+                                    <span class="badge bg-primary text-white fw-bold"><i class="fa-solid fa-check me-1"></i>เป็นสมาชิกแล้ว</span>
+                                <?php elseif ($isFull): ?>
                                     <span class="badge bg-danger text-white fw-bold">เต็มแล้ว</span>
                                 <?php else: ?>
                                     <span class="badge bg-success text-white fw-bold">เปิดรับสมัคร</span>

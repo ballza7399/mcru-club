@@ -7,131 +7,170 @@ use App\Models\Club;
 
 class ApplicationController extends Controller
 {
+    /**
+     * สมัครเข้าชมรมแบบอนุมัติทันที (ประธานไม่ต้องกดอนุมัติ)
+     * - จำกัดสิทธิ์นักศึกษาไม่เกิน 2 ชมรมต่อปีการศึกษา
+     * - บันทึกวัน/เดือน/ปี และเวลาที่สมัครอย่างชัดเจน
+     * - แสดง QR Code กลุ่มไลน์ทันทีหลังสมัครสำเร็จ
+     */
     public function apply(): void
     {
-        $this->requireRole('student');
+        $this->requireRole('student', 'president');
 
-        $userId = $_SESSION['user_id'];
-        $clubId = (int) ($_POST['club_id'] ?? 0);
-        $appModel  = new Application;
-        $clubModel = new Club;
+        $userId = (int)$_SESSION['user_id'];
+        $clubId = (int)($_POST['club_id'] ?? 0);
+        $currentYear = getCurrentAcademicYear();
 
-        $cap = $clubModel->capacity($clubId);
-        if (!$cap || $cap['current_members'] >= $cap['max_members']) {
-            $this->redirect('/clubs/detail/' . $clubId . '?err=full');
+        $appModel = new Application;
+        $result = $appModel->applyInstant($userId, $clubId, $currentYear);
+
+        if ($result['ok']) {
+            $thaiTime = formatThaiDateTime($result['applied_at'], true);
+            $this->flash('สมัครเข้าชมรม "' . $result['club_name'] . '" สำเร็จแล้วเมื่อวันที่ ' . $thaiTime . ' คุณสามารถสแกน QR Code กลุ่มไลน์ชมรมด้านล่างได้ทันที!');
+            $this->redirect('/clubs/detail/' . $clubId . '?joined=1');
+            return;
         }
 
-        if (!$appModel->exists($userId, $clubId)) {
-            $appModel->create($userId, $clubId);
-
-            // ส่งการแจ้งเตือนไปยังประธานชมรม
-            $club = $clubModel->findWithDetail($clubId);
-            if ($club && !empty($club['president_id'])) {
-                $db = \App\Core\Database::instance();
-                $stmtUser = $db->prepare('SELECT name FROM users WHERE id = ?');
-                $stmtUser->execute([$userId]);
-                $studentName = $stmtUser->fetchColumn();
-                
-                (new \App\Models\Notification)->createNotification(
-                    (int)$club['president_id'],
-                    'มีผู้ยื่นสมัครเข้าชมรมใหม่',
-                    $studentName . ' ได้ยื่นคำขอสมัครเข้าชมรม "' . $club['club_name'] . '" ของคุณ โปรดตรวจสอบและพิจารณาอนุมัติ'
-                );
-            }
+        switch ($result['reason']) {
+            case 'full':
+                $this->flash('ขออภัย ชมรมนี้มีสมาชิกเต็มจำนวนแล้ว ไม่สามารถรับสมาชิกเพิ่มได้');
+                break;
+            case 'limit_reached':
+                $this->flash('ไม่สามารถสมัครได้ เนื่องจากคุณเป็นสมาชิกชมรมครบ ' . Application::MAX_CLUBS_PER_STUDENT . ' ชมรมแล้วในปีการศึกษา ' . $currentYear);
+                break;
+            case 'already_member':
+                $this->flash('คุณเป็นสมาชิกชมรมนี้อยู่แล้ว');
+                break;
+            default:
+                $this->flash('ไม่สามารถสมัครเข้าชมรมนี้ได้ในขณะนี้');
+                break;
         }
 
         $this->redirect('/clubs/detail/' . $clubId);
     }
 
+    /** ประวัติการสมัครเข้าชมรมทั้งหมด (แสดงวัน/เดือน/ปี และเวลาที่สมัคร) */
     public function manage(): void
     {
-        $this->requireRole('admin', 'president', 'staff');
+        $this->requireRole('admin', 'president', 'staff', 'advisor');
 
         $currentPage = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
-        $limit = isset($_GET['limit']) ? max(5, min(100, (int)$_GET['limit'])) : 10;
+        $limit = isset($_GET['limit']) ? max(5, min(100, (int)$_GET['limit'])) : 15;
         $offset = ($currentPage - 1) * $limit;
 
-        $appModel = new Application;
-        $totalApps = $appModel->countForManage($_SESSION['role'], $_SESSION['user_id']);
-        $totalPages = (int)ceil($totalApps / $limit);
+        $selectedYear = trim($_GET['academic_year'] ?? getCurrentAcademicYear());
+        $selectedClubId = isset($_GET['club_id']) ? (int)$_GET['club_id'] : 0;
+        $q = trim($_GET['q'] ?? '');
 
-        $apps = $appModel->listForManage($_SESSION['role'], $_SESSION['user_id'], $limit, $offset);
+        $filters = [
+            'academic_year' => $selectedYear,
+            'club_id'       => $selectedClubId,
+            'q'             => $q,
+        ];
+
+        $appModel = new Application;
+        $role = $_SESSION['role'];
+        $userId = (int)$_SESSION['user_id'];
+
+        $totalApps = $appModel->countForManage($role, $userId, $filters);
+        $totalPages = (int)ceil($totalApps / $limit);
+        $apps = $appModel->listForManage($role, $userId, $limit, $offset, $filters);
+
+        $clubModel = new Club;
+        $advisorFilter = ($role === 'advisor') ? $userId : null;
+        $clubsList = in_array($role, ['admin', 'staff', 'advisor'], true)
+            ? $clubModel->listAllForSelect(null, $advisorFilter)
+            : [];
 
         $this->view('applications/manage', [
-            'apps' => $apps,
-            'currentPage' => $currentPage,
-            'totalPages' => $totalPages,
-            'limit' => $limit
+            'apps'           => $apps,
+            'academicYears'  => getAllAcademicYears(),
+            'selectedYear'   => $selectedYear,
+            'selectedClubId' => $selectedClubId,
+            'q'              => $q,
+            'clubsList'      => $clubsList,
+            'totalApps'      => $totalApps,
+            'currentPage'    => $currentPage,
+            'totalPages'     => $totalPages,
+            'limit'          => $limit,
+            'pageTitle'      => 'ประวัติการสมัครเข้าชมรม (ระบุวัน-เวลา)'
         ], 'backoffice');
     }
 
     public function approve(string $id): void
     {
-        $this->requireRole('admin', 'president', 'staff');
-        $this->updateStatus((int) $id, 'approved');
+        $this->requireRole('admin', 'president', 'staff', 'advisor');
+        $this->updateStatus((int)$id, 'approved');
     }
 
     public function reject(string $id): void
     {
-        $this->requireRole('admin', 'president', 'staff');
-        $this->updateStatus((int) $id, 'rejected');
+        $this->requireRole('admin', 'president', 'staff', 'advisor');
+        $this->updateStatus((int)$id, 'rejected');
     }
 
     private function updateStatus(int $appId, string $status): void
     {
         $appModel = new Application;
         $canUpdate = false;
+        $role = $_SESSION['role'];
+        $userId = (int)$_SESSION['user_id'];
 
-        if ($_SESSION['role'] === 'admin' || $_SESSION['role'] === 'staff') {
+        if ($role === 'admin' || $role === 'staff') {
             $canUpdate = true;
         } else {
             $clubId = $appModel->clubIdOf($appId);
             if ($clubId !== null) {
-                $canUpdate = (new Club)->isPresident($clubId, $_SESSION['user_id']);
+                $canUpdate = (new Club)->isPresident($clubId, $userId)
+                    || (new \App\Models\ClubAdvisor)->isAdvisorOfClub($clubId, $userId);
             }
         }
 
         if ($canUpdate) {
             $appModel->updateStatus($appId, $status);
-            if ($status === 'approved') {
-                $this->flash('อนุมัติคำขอเข้าสมัครชมรมสำเร็จแล้ว');
-            } else {
-                $this->flash('ปฏิเสธคำขอสมัครเข้าชมรมสำเร็จแล้ว');
-            }
+            $this->flash($status === 'approved' ? 'อนุมัติคำขอเข้าสมัครชมรมสำเร็จแล้ว' : 'ปฏิเสธคำขอสมัครเข้าชมรมสำเร็จแล้ว');
         }
 
         $this->redirect('/backoffice/applications');
     }
 
-    /** ส่งออกรายชื่อผู้สมัครเป็นไฟล์ CSV (Export CSV) */
+    /** ส่งออกรายชื่อผู้สมัครเป็นไฟล์ CSV พร้อมวัน/เดือน/ปี และเวลาที่สมัคร */
     public function export(): void
     {
-        $this->requireRole('admin', 'president', 'staff');
+        $this->requireRole('admin', 'president', 'staff', 'advisor');
+
+        $selectedYear = trim($_GET['academic_year'] ?? getCurrentAcademicYear());
+        $clubId = isset($_GET['club_id']) && (int)$_GET['club_id'] > 0 ? (int)$_GET['club_id'] : null;
 
         $appModel = new Application;
-        $apps = $appModel->listForExport($_SESSION['role'], $_SESSION['user_id']);
+        $apps = $appModel->listForExport($_SESSION['role'], (int)$_SESSION['user_id'], $clubId, $selectedYear);
 
-        $filename = 'applications_' . date('Ymd_His') . '.csv';
+        $filename = 'applications_' . $selectedYear . '_' . date('Ymd_His') . '.csv';
 
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
         header('Cache-Control: max-age=0');
 
         $output = fopen('php://output', 'w');
-        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
+        fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-        fputcsv($output, ['ลำดับ', 'รหัสนักศึกษา', 'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'อีเมล', 'เบอร์โทรศัพท์', 'ชมรมที่สมัคร', 'สถานะการสมัคร'], ",", '"', "\\");
+        fputcsv($output, [
+            'ลำดับ', 'ปีการศึกษา', 'วัน/เดือน/ปี และเวลาที่สมัคร', 'รหัสนักศึกษา',
+            'ชื่อ-นามสกุล', 'คณะ', 'สาขาวิชา', 'อีเมล', 'เบอร์โทรศัพท์', 'ชมรมที่สมัคร', 'สถานะ'
+        ], ',', '"', '\\');
 
         $statusMap = [
-            'pending' => 'รอตรวจสอบ',
-            'approved' => 'อนุมัติแล้ว',
-            'rejected' => 'ปฏิเสธ'
+            'pending'  => 'รอตรวจสอบ',
+            'approved' => 'เป็นสมาชิกแล้ว',
+            'rejected' => 'ยกเลิก/ปฏิเสธ'
         ];
 
         $i = 1;
         foreach ($apps as $row) {
             fputcsv($output, [
                 $i++,
+                $row['academic_year'] ?? '',
+                formatThaiDateTime($row['applied_at'] ?? null, true),
                 $row['student_id'],
                 $row['name'],
                 $row['faculty'],
@@ -140,17 +179,16 @@ class ApplicationController extends Controller
                 $row['phone'],
                 $row['club_name'],
                 $statusMap[$row['status']] ?? $row['status']
-            ], ",", '"', "\\");
+            ], ',', '"', '\\');
         }
 
         fclose($output);
         exit;
     }
 
-    /** อนุมัติการสมัครเข้าชมรมแบบเป็นกลุ่ม (Bulk Approve) */
     public function bulkApprove(): void
     {
-        $this->requireRole('admin', 'president', 'staff');
+        $this->requireRole('admin', 'president', 'staff', 'advisor');
 
         $appIds = $_POST['app_ids'] ?? [];
         if (!is_array($appIds) || empty($appIds)) {

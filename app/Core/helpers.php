@@ -249,6 +249,126 @@ function hasBackofficePermission(string $permissionKey): bool
     }
 }
 
+/** ตรวจสอบว่าเป็นผู้ดูแลระบบหรือเจ้าหน้าที่กองพัฒนานักศึกษา */
+function isStaffOrAdmin(): bool
+{
+    return in_array($_SESSION['role'] ?? '', ['admin', 'staff'], true);
+}
+
+/** ดึงปีการศึกษาปัจจุบันที่เปิดใช้งานอยู่ (เช่น '2569') */
+function getCurrentAcademicYear(): string
+{
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+    try {
+        $db = \App\Core\Database::instance();
+        $year = $db->query('SELECT year_label FROM academic_years WHERE is_current = 1 ORDER BY id DESC LIMIT 1')->fetchColumn();
+        if ($year !== false && $year !== '') {
+            $cached = (string)$year;
+            return $cached;
+        }
+    } catch (\Exception $e) {
+        // fallback below
+    }
+    $cached = (string)((int)date('Y') + 543);
+    return $cached;
+}
+
+/** ดึงรายการปีการศึกษาทั้งหมดในระบบ เรียงจากใหม่ไปเก่า */
+function getAllAcademicYears(): array
+{
+    try {
+        $db = \App\Core\Database::instance();
+        $rows = $db->query('SELECT * FROM academic_years ORDER BY year_label DESC')->fetchAll();
+        if (!empty($rows)) {
+            return $rows;
+        }
+    } catch (\Exception $e) {
+        // fallback
+    }
+    $cur = getCurrentAcademicYear();
+    return [['id' => 0, 'year_label' => $cur, 'is_current' => 1]];
+}
+
+/** แปลงวัน-เวลาเป็นรูปแบบไทย พ.ศ. เช่น 17/12/2569 17:30 น. */
+function formatThaiDateTime(?string $datetime, bool $showSeconds = false): string
+{
+    if (empty($datetime)) {
+        return '-';
+    }
+    $ts = strtotime($datetime);
+    if ($ts === false) {
+        return $datetime;
+    }
+    $day = date('d', $ts);
+    $month = date('m', $ts);
+    $yearBE = (int)date('Y', $ts) + 543;
+    $time = $showSeconds ? date('H:i:s', $ts) : date('H:i', $ts);
+    return "{$day}/{$month}/{$yearBE} เวลา {$time} น.";
+}
+
+/** แปลงวันที่เป็นรูปแบบไทย พ.ศ. เช่น 17/12/2569 */
+function formatThaiDate(?string $date): string
+{
+    if (empty($date)) {
+        return '-';
+    }
+    $ts = strtotime($date);
+    if ($ts === false) {
+        return $date;
+    }
+    $day = date('d', $ts);
+    $month = date('m', $ts);
+    $yearBE = (int)date('Y', $ts) + 543;
+    return "{$day}/{$month}/{$yearBE}";
+}
+
+/** แสดงป้ายสถานะคำขอจัดตั้ง/ต่ออายุชมรม */
+function renderRequestStatusBadge(string $status): string
+{
+    return match ($status) {
+        'pending_advisor' => '<span class="badge bg-warning text-dark"><i class="fa-solid fa-user-tie me-1"></i>รออาจารย์ที่ปรึกษาตรวจสอบ</span>',
+        'pending_staff', 'pending' => '<span class="badge bg-primary text-white"><i class="fa-solid fa-clock me-1"></i>รอเจ้าหน้าที่กองพัฒฯ อนุมัติ</span>',
+        'approved' => '<span class="badge bg-success text-white"><i class="fa-solid fa-circle-check me-1"></i>อนุมัติเรียบร้อย</span>',
+        'correcting' => '<span class="badge bg-info text-white"><i class="fa-solid fa-pen-to-square me-1"></i>ส่งกลับแก้ไขเอกสาร</span>',
+        'rejected' => '<span class="badge bg-danger text-white"><i class="fa-solid fa-circle-xmark me-1"></i>ไม่อนุมัติ</span>',
+        default => '<span class="badge bg-secondary">' . e($status) . '</span>',
+    };
+}
+
+/** นับจำนวนคำขอที่รอดำเนินการสำหรับแสดงบนเมนู Sidebar */
+function getPendingRequestBadgeCount(): int
+{
+    if (empty($_SESSION['user_id'])) {
+        return 0;
+    }
+    $role = $_SESSION['role'] ?? '';
+    $userId = (int)$_SESSION['user_id'];
+    try {
+        $db = \App\Core\Database::instance();
+        if ($role === 'admin' || $role === 'staff') {
+            return (int)$db->query("SELECT COUNT(*) FROM club_requests WHERE status = 'pending_staff'")->fetchColumn();
+        }
+        if ($role === 'advisor') {
+            $stmt = $db->prepare("
+                SELECT COUNT(DISTINCT cr.id)
+                FROM club_requests cr
+                LEFT JOIN club_advisors ca ON cr.club_id = ca.club_id AND cr.academic_year = ca.academic_year
+                WHERE cr.status = 'pending_advisor'
+                  AND (cr.advisor_id = ? OR ca.user_id = ?)
+            ");
+            $stmt->execute([$userId, $userId]);
+            return (int)$stmt->fetchColumn();
+        }
+    } catch (\Exception $e) {
+        return 0;
+    }
+    return 0;
+}
+
+
 
 
 

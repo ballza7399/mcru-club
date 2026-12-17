@@ -6,6 +6,8 @@
 
 declare(strict_types=1);
 
+date_default_timezone_set('Asia/Bangkok');
+
 session_start();
 
 // --- paths & config ---
@@ -86,6 +88,19 @@ $router->post('/clubs/register',   'App\Controllers\ClubController', 'registerSu
 $router->get('/clubs/register/reset', 'App\Controllers\ClubController', 'registerReset');
 $router->post('/applications/apply',       'App\Controllers\ApplicationController', 'apply');
 
+// --- Document Templates Download Routes ---
+$router->get('/documents',                   'App\Controllers\DocumentController', 'index');
+$router->get('/documents/download/{id}',     'App\Controllers\DocumentController', 'download');
+$router->get('/documents/blank/{type}',      'App\Controllers\DocumentController', 'blankForm');
+
+// --- Print Routes (พิมพ์รายงาน/เอกสารทุกรูปแบบป้องกันข้อมูลสูญหาย) ---
+$router->get('/print/request/{id}',          'App\Controllers\PrintController', 'request');
+$router->get('/print/users',                 'App\Controllers\PrintController', 'users');
+$router->get('/print/clubs',                 'App\Controllers\PrintController', 'clubs');
+$router->get('/print/club-members/{club_id}', 'App\Controllers\PrintController', 'clubMembers');
+$router->get('/print/applications',          'App\Controllers\PrintController', 'applications');
+$router->get('/print/my-clubs',              'App\Controllers\PrintController', 'myClubs');
+
 // --- Backoffice Management Routes ---
 $router->get('/backoffice/clubs',      'App\Controllers\ClubController', 'manage');
 $router->post('/backoffice/clubs/store',      'App\Controllers\ClubController', 'store');
@@ -97,8 +112,24 @@ $router->post('/backoffice/clubs/requests/action', 'App\Controllers\ClubControll
 $router->post('/backoffice/clubs/verify-members/approve', 'App\Controllers\ClubController', 'approveVerification');
 $router->post('/backoffice/clubs/verify-members/correct', 'App\Controllers\ClubController', 'correctVerification');
 $router->get('/backoffice/clubs/members',     'App\Controllers\ClubController', 'members');
+$router->post('/backoffice/clubs/members/add', 'App\Controllers\ClubController', 'addMemberManual');
+$router->post('/backoffice/clubs/members/update', 'App\Controllers\ClubController', 'updateMemberInfo');
 $router->post('/backoffice/clubs/members/assign-role', 'App\Controllers\ClubController', 'assignRole');
 $router->get('/backoffice/clubs/members/remove/{club_id}/{user_id}', 'App\Controllers\ClubController', 'removeMember');
+$router->get('/backoffice/clubs/advisors',    'App\Controllers\ClubController', 'advisors');
+$router->post('/backoffice/clubs/advisors/add', 'App\Controllers\ClubController', 'addAdvisor');
+$router->get('/backoffice/clubs/advisors/remove/{club_id}/{user_id}', 'App\Controllers\ClubController', 'removeAdvisor');
+
+// --- Academic Years & Archive Routes ---
+$router->get('/backoffice/academic-years',                'App\Controllers\AcademicYearController', 'manage');
+$router->post('/backoffice/academic-years/store',         'App\Controllers\AcademicYearController', 'store');
+$router->get('/backoffice/academic-years/set-current/{id}', 'App\Controllers\AcademicYearController', 'setCurrent');
+$router->get('/backoffice/archive',                       'App\Controllers\AcademicYearController', 'archive');
+
+// --- Backoffice Document Templates Routes ---
+$router->get('/backoffice/documents',              'App\Controllers\DocumentController', 'manage');
+$router->post('/backoffice/documents/store',       'App\Controllers\DocumentController', 'store');
+$router->get('/backoffice/documents/delete/{id}',  'App\Controllers\DocumentController', 'delete');
 
 $router->get('/backoffice/applications',              'App\Controllers\ApplicationController', 'manage');
 $router->get('/backoffice/applications/export',       'App\Controllers\ApplicationController', 'export');
@@ -112,6 +143,7 @@ $router->get('/backoffice/roles/delete/{id}',       'App\Controllers\RoleControl
 $router->post('/backoffice/roles/permissions/sync', 'App\Controllers\RoleController', 'syncPermissions');
 
 $router->get('/backoffice/users',            'App\Controllers\UserController', 'manage');
+$router->get('/backoffice/users/export',     'App\Controllers\UserController', 'export');
 $router->post('/backoffice/users/store',          'App\Controllers\UserController', 'store');
 $router->post('/backoffice/users/update',         'App\Controllers\UserController', 'updateUser');
 $router->post('/backoffice/users/update-role',      'App\Controllers\UserController', 'updateRole');
@@ -158,6 +190,9 @@ $router->get('/backoffice/majors/delete/{id}', 'App\Controllers\FacultyControlle
 $router->get('/cluboffice',                           'App\Controllers\ClubOfficeController', 'dashboard');
 $router->get('/cluboffice/info',                      'App\Controllers\ClubOfficeController', 'info');
 $router->post('/cluboffice/info/update',              'App\Controllers\ClubOfficeController', 'updateInfo');
+$router->get('/cluboffice/renewal',                   'App\Controllers\ClubOfficeController', 'renewal');
+$router->post('/cluboffice/renewal',                  'App\Controllers\ClubOfficeController', 'renewalSubmit');
+$router->get('/cluboffice/advisors',                  'App\Controllers\ClubOfficeController', 'advisors');
 $router->get('/cluboffice/members',                   'App\Controllers\ClubOfficeController', 'members');
 $router->get('/cluboffice/members/export',            'App\Controllers\ClubOfficeController', 'exportMembers');
 $router->post('/cluboffice/verify-members',            'App\Controllers\ClubOfficeController', 'submitVerification');

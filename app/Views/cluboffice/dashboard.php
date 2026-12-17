@@ -2,109 +2,84 @@
 /**
  * @var int $totalMembers
  * @var int $uniqueFaculties
- * @var int $totalApps
  * @var int $totalEvents
  * @var int $totalNews
+ * @var array $advisors
+ * @var array|null $latestRenewal
+ * @var string $currentAcademicYear
  * @var array $club
  */
+$clubIdQuery = '?club_id=' . (int)$club['id'];
 ?>
 <div class="row g-4 mb-4">
-    <!-- Card: Members -->
     <div class="col-md-3">
-        <div class="card-custom p-4 border shadow-sm text-center" style="background: var(--surface); border-color: var(--border);">
+        <div class="card-custom p-4 border shadow-sm text-center">
             <div class="fs-1 text-primary-custom mb-2"><i class="fa-solid fa-users"></i></div>
-            <h5 class="text-muted small">สมาชิกทั้งหมด</h5>
-            <h2 class="fw-bold text-dark m-0"><?= $totalMembers ?> / <?= (int)$club['max_members'] ?></h2>
+            <h5 class="text-muted small">สมาชิก (ปี <?= e($currentAcademicYear) ?>)</h5>
+            <h2 class="fw-bold text-dark m-0"><?= (int)$totalMembers ?> / <?= (int)$club['max_members'] ?></h2>
         </div>
     </div>
-    <!-- Card: Pending Apps -->
     <div class="col-md-3">
-        <div class="card-custom p-4 border shadow-sm text-center" style="background: var(--surface); border-color: var(--border);">
-            <div class="fs-1 text-warning mb-2"><i class="fa-solid fa-user-plus"></i></div>
-            <h5 class="text-muted small">คำขอรอดำเนินการ</h5>
-            <h2 class="fw-bold text-dark m-0"><?= $totalApps ?> รายการ</h2>
+        <div class="card-custom p-4 border shadow-sm text-center">
+            <div class="fs-1 text-warning mb-2"><i class="fa-solid fa-building-columns"></i></div>
+            <h5 class="text-muted small">จำนวนคณะของสมาชิก</h5>
+            <h2 class="fw-bold text-dark m-0"><?= (int)$uniqueFaculties ?> คณะ</h2>
         </div>
     </div>
-    <!-- Card: Events -->
     <div class="col-md-3">
-        <div class="card-custom p-4 border shadow-sm text-center" style="background: var(--surface); border-color: var(--border);">
+        <div class="card-custom p-4 border shadow-sm text-center">
             <div class="fs-1 text-success mb-2"><i class="fa-solid fa-calendar-days"></i></div>
             <h5 class="text-muted small">กิจกรรมของชมรม</h5>
-            <h2 class="fw-bold text-dark m-0"><?= $totalEvents ?> กิจกรรม</h2>
+            <h2 class="fw-bold text-dark m-0"><?= (int)$totalEvents ?> กิจกรรม</h2>
         </div>
     </div>
-    <!-- Card: News -->
     <div class="col-md-3">
-        <div class="card-custom p-4 border shadow-sm text-center" style="background: var(--surface); border-color: var(--border);">
+        <div class="card-custom p-4 border shadow-sm text-center">
             <div class="fs-1 text-info mb-2"><i class="fa-solid fa-bullhorn"></i></div>
-            <h5 class="text-muted small">ข่าวสารที่ลงประกาศ</h5>
-            <h2 class="fw-bold text-dark m-0"><?= $totalNews ?> ข่าว</h2>
+            <h5 class="text-muted small">ข่าวสารประชาสัมพันธ์</h5>
+            <h2 class="fw-bold text-dark m-0"><?= (int)$totalNews ?> ข่าว</h2>
         </div>
     </div>
 </div>
 
-<!-- Phase II Verification Section -->
-<div class="card-custom p-4 border shadow-sm mb-4" style="background: var(--surface); border-color: var(--border);">
-    <h5 class="text-primary-custom fw-bold mb-3 border-bottom pb-2">
-        <i class="fa-solid fa-scale-balanced me-2"></i>ขั้นตอนจัดตั้งระยะที่ 2: การตรวจสอบคุณสมบัติและจำนวนสมาชิก
-    </h5>
-    
-    <?php if ($club['member_verification_status'] === 'approved'): ?>
-        <div class="alert alert-success d-flex align-items-center mb-0 p-4 rounded-3 border-0">
-            <i class="fa-solid fa-circle-check fs-2 me-4 text-success"></i>
-            <div>
-                <h6 class="fw-bold text-success mb-1">ชมรมได้รับการก่อตั้งเสร็จสมบูรณ์เรียบร้อยแล้ว!</h6>
-                <p class="mb-0 small text-muted">รายชื่อและสัดส่วนคณะของสมาชิกชมรมได้รับการพิจารณาและอนุมัติผ่านเกณฑ์จากกองพัฒนานักศึกษาเรียบร้อยแล้ว ชมรมเปิดใช้งานเป็นทางการอย่างสมบูรณ์แบบ</p>
-            </div>
+<!-- สถานะการอนุมัติและการต่ออายุชมรม -->
+<div class="card-custom p-4 border shadow-sm mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-bottom pb-3 mb-3">
+        <h5 class="text-primary-custom fw-bold m-0">
+            <i class="fa-solid fa-circle-check text-success me-2"></i>สถานะชมรมและการต่ออายุประจำปีการศึกษา <?= e($currentAcademicYear) ?>
+        </h5>
+        <div class="d-flex gap-2">
+            <a href="<?= url('cluboffice/renewal') . $clubIdQuery ?>" class="btn btn-sm btn-gold-custom rounded-pill px-3 fw-bold">
+                <i class="fa-solid fa-rotate me-1"></i> ยื่น/ตรวจสอบการต่ออายุชมรม
+            </a>
+            <a href="<?= url('print/club-members/' . (int)$club['id']) ?>" target="_blank" class="btn btn-sm btn-dark rounded-pill px-3">
+                <i class="fa-solid fa-print me-1"></i> ปริ้นรายชื่อสมาชิก (A4)
+            </a>
         </div>
-    <?php elseif ($club['member_verification_status'] === 'pending'): ?>
-        <div class="alert alert-warning d-flex align-items-center mb-0 p-4 rounded-3 border-0">
-            <i class="fa-solid fa-spinner fa-spin fs-2 me-4 text-warning"></i>
-            <div>
-                <h6 class="fw-bold text-warning-ink mb-1">อยู่ระหว่างการตรวจสอบรายชื่อโดยกองพัฒนานักศึกษา</h6>
-                <p class="mb-0 small text-muted">เจ้าหน้าที่กำลังพิจารณาคุณสมบัติสมาชิกและสัดส่วนคณะชมรมของคุณ โปรดตรวจสอบความคืบหน้าของสถานะหน้านี้อีกครั้งภายหลัง</p>
-            </div>
-        </div>
-    <?php else: // not_submitted or correcting ?>
-        <?php if ($club['member_verification_status'] === 'correcting'): ?>
-            <div class="alert alert-danger p-3 mb-4 rounded-3 text-start border-0">
-                <h6 class="fw-bold mb-1"><i class="fa-solid fa-circle-xmark me-2"></i>เจ้าหน้าที่ส่งกลับแก้ไขการจัดทำรายชื่อสมาชิก</h6>
-                <p class="mb-2 small text-muted">กรุณาปรับปรุงรายชื่อสมาชิกชมรมตามคำแนะนำด้านล่าง:</p>
-                <div class="p-3 bg-white rounded border border-danger-subtle font-monospace text-dark" style="white-space: pre-wrap; font-size: 0.9rem;"><?= e($club['member_verification_comment']) ?></div>
-            </div>
-        <?php endif; ?>
+    </div>
 
-        <div class="row g-4 align-items-center text-start">
-            <div class="col-lg-8">
-                <p class="mb-3 text-muted small"><strong>เงื่อนไขการอนุมัติการจัดตั้งสมบูรณ์:</strong> ชมรมต้องรวบรวมสมาชิกอย่างน้อย 50 คน และใน 50 คนนั้นจะต้องมาจากอย่างน้อย 3 คณะที่ต่างกัน (คุณสามารถกดส่งรายชื่อให้ตรวจสอบก่อนล่วงหน้าได้ทันที)</p>
-                
-                <div class="d-flex gap-3 flex-wrap">
-                    <div class="d-flex align-items-center">
-                        <span class="badge <?= $totalMembers >= 50 ? 'bg-success' : 'bg-secondary' ?> p-2 rounded-circle me-2">
-                            <i class="fa-solid <?= $totalMembers >= 50 ? 'fa-check' : 'fa-xmark' ?>"></i>
-                        </span>
-                        <span class="small fw-bold">สมาชิกทั้งหมด: <?= $totalMembers ?> / 50 คน</span>
-                    </div>
-                    <div class="d-flex align-items-center">
-                        <span class="badge <?= $uniqueFaculties >= 3 ? 'bg-success' : 'bg-secondary' ?> p-2 rounded-circle me-2">
-                            <i class="fa-solid <?= $uniqueFaculties >= 3 ? 'fa-check' : 'fa-xmark' ?>"></i>
-                        </span>
-                        <span class="small fw-bold">มาจากคณะที่ต่างกัน: <?= $uniqueFaculties ?> / 3 คณะ</span>
-                    </div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="p-3 bg-light rounded-3 border h-100">
+                <small class="text-muted fw-bold d-block mb-1">วัน-เวลาที่ได้รับการอนุมัติล่าสุด</small>
+                <div class="fw-bold text-success">
+                    <?= !empty($club['approved_at']) ? formatThaiDateTime($club['approved_at'], true) : 'อนุมัติแล้ว' ?>
                 </div>
-            </div>
-            <div class="col-lg-4 text-lg-end">
-                <form method="POST" action="<?= url('cluboffice/verify-members') ?>">
-                    <button type="submit" class="btn btn-primary-custom py-3 px-4 shadow-sm" onclick="return confirm('ยืนยันส่งรายชื่อสมาชิกทั้งหมดให้เจ้าหน้าที่ตรวจสอบ?')">
-                        <i class="fa-solid fa-paper-plane me-2"></i>ส่งรายชื่อให้ตรวจสอบ
-                    </button>
-                </form>
+                <small class="text-muted">ระบบรับสมัครสมาชิกเปิดแบบอนุมัติอัตโนมัติ (นักศึกษาสมัครได้สูงสุด 2 ชมรม และเห็น QR ไลน์ทันทีหลังสมัคร)</small>
             </div>
         </div>
-    <?php endif; ?>
-</div>
-
-<div class="card-custom p-4 border shadow-sm" style="background: var(--surface); border-color: var(--border);">
-    <h4 class="text-primary-custom fw-bold mb-3 border-bottom pb-2">ยินดีต้อนรับสู่ระบบจัดการชมรม</h4>
-    <p class="m-0 text-muted">ใช้เมนูด้านซ้ายเพื่อเริ่มต้นการจัดการข้อมูลพื้นฐานชมรม, การอนุมัติผู้สมัคร, สมาชิกและตำแหน่งภายในชมรม รวมทั้งกิจกรรมและคลังรูปภาพ</p>
+        <div class="col-md-6">
+            <div class="p-3 bg-light rounded-3 border h-100">
+                <small class="text-muted fw-bold d-block mb-1">อาจารย์ที่ปรึกษาชมรม (<?= count($advisors) ?> ท่าน)</small>
+                <?php if (!empty($advisors)): ?>
+                    <div class="fw-semibold text-dark"><?= e(implode(', ', array_map(fn($a) => $a['name'], $advisors))) ?></div>
+                <?php else: ?>
+                    <div class="text-muted"><?= e($club['advisor_name'] ?: 'ยังไม่ได้กำหนดอาจารย์ที่ปรึกษา') ?></div>
+                <?php endif; ?>
+                <a href="<?= url('cluboffice/advisors') . $clubIdQuery ?>" class="small text-primary text-decoration-none mt-1 d-inline-block">
+                    <i class="fa-solid fa-chalkboard-user me-1"></i> ดู / จัดการอาจารย์ที่ปรึกษา
+                </a>
+            </div>
+        </div>
+    </div>
 </div>

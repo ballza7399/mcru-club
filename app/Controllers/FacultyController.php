@@ -9,7 +9,7 @@ class FacultyController extends Controller
 {
     public function manage(): void
     {
-        $this->requireRole('admin');
+        $this->requirePermission('manage_faculties');
         
         $facultyModel = new Faculty;
         $majorModel = new Major;
@@ -42,7 +42,7 @@ class FacultyController extends Controller
 
     public function store(): void
     {
-        $this->requireRole('admin');
+        $this->requirePermission('manage_faculties');
         
         $name = trim($_POST['name'] ?? '');
         if ($name === '') {
@@ -61,7 +61,7 @@ class FacultyController extends Controller
 
     public function update(): void
     {
-        $this->requireRole('admin');
+        $this->requirePermission('manage_faculties');
         
         $id = (int)$_POST['id'];
         $name = trim($_POST['name'] ?? '');
@@ -81,7 +81,7 @@ class FacultyController extends Controller
 
     public function delete(string $id): void
     {
-        $this->requireRole('admin');
+        $this->requirePermission('manage_faculties');
         
         $facId = (int)$id;
         $ok = (new Faculty)->delete($facId);
@@ -95,7 +95,7 @@ class FacultyController extends Controller
 
     public function storeMajor(): void
     {
-        $this->requireRole('admin');
+        $this->requirePermission('manage_faculties');
         
         $facultyId = (int)($_POST['faculty_id'] ?? 0);
         $name = trim($_POST['name'] ?? '');
@@ -116,7 +116,7 @@ class FacultyController extends Controller
 
     public function updateMajor(): void
     {
-        $this->requireRole('admin');
+        $this->requirePermission('manage_faculties');
         
         $id = (int)$_POST['id'];
         $name = trim($_POST['name'] ?? '');
@@ -137,7 +137,7 @@ class FacultyController extends Controller
 
     public function deleteMajor(string $id): void
     {
-        $this->requireRole('admin');
+        $this->requirePermission('manage_faculties');
         
         $majorId = (int)$id;
         $ok = (new Major)->delete($majorId);

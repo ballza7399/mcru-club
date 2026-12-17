@@ -27,6 +27,7 @@ class AuthController extends Controller
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['name']    = $user['name'];
                     $_SESSION['role']    = $user['role'];
+                    (new User)->recordLogin((int)$user['id']);
                     $this->redirect('/');
                 }
             } else {

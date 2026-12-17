@@ -26,12 +26,25 @@
 
                 <!-- Title and Metadata inside Banner for perfect contrast -->
                 <div class="position-relative z-index-2 w-100 text-white mt-5 text-center text-md-start club-title-container">
-                    <span class="badge badge-academic-accent mb-2">MCRU APPROVED CLUB</span>
+                    <span class="badge badge-academic-accent mb-2">MCRU APPROVED CLUB &bull; ปีการศึกษา <?= e($currentAcademicYear ?? getCurrentAcademicYear()) ?></span>
                     <h2 class="fw-bold m-0 text-white text-shadow-sm club-name-header" style="font-size: 2.2rem; letter-spacing: -0.5px;"><?= e($club['club_name']) ?></h2>
-                    <p class="m-0 mt-2 text-white-50">
-                        <i class="fa-solid fa-user-tie text-warning me-2"></i>ประธานชมรม: 
-                        <strong class="text-white"><?= $club['pres_name'] ? e($club['pres_name']) : '<span class="text-danger">ยังไม่แต่งตั้ง</span>' ?></strong>
-                    </p>
+                    <div class="m-0 mt-2 text-white-50 d-flex flex-wrap gap-3 justify-content-center justify-content-md-start">
+                        <span>
+                            <i class="fa-solid fa-user-tie text-warning me-1"></i>ประธานชมรม:
+                            <strong class="text-white"><?= $club['pres_name'] ? e($club['pres_name']) : '<span class="text-warning">ยังไม่แต่งตั้ง</span>' ?></strong>
+                        </span>
+                        <?php if (!empty($clubAdvisors)): ?>
+                            <span>
+                                <i class="fa-solid fa-chalkboard-user text-warning me-1"></i>อาจารย์ที่ปรึกษา:
+                                <strong class="text-white"><?= e(implode(', ', array_map(fn($a) => $a['name'], $clubAdvisors))) ?></strong>
+                            </span>
+                        <?php elseif (!empty($club['advisor_name'])): ?>
+                            <span>
+                                <i class="fa-solid fa-chalkboard-user text-warning me-1"></i>อาจารย์ที่ปรึกษา:
+                                <strong class="text-white"><?= e($club['advisor_name']) ?></strong>
+                            </span>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
 
@@ -129,62 +142,91 @@
                                     <?php if (empty($_SESSION['user_id'])): ?>
                                         <div class="alert alert-warning-custom p-3 text-start small mb-0">
                                             <i class="fa-solid fa-circle-info text-warning me-2 fs-5"></i>
-                                            กรุณา <a href="<?= url('auth/login') ?>" class="fw-bold text-primary text-decoration-underline">เข้าสู่ระบบ</a> หรือ <a href="<?= url('auth/register') ?>" class="fw-bold text-primary text-decoration-underline">สมัครสมาชิก</a> เพื่อสมัครเข้าชมรมนี้
+                                            กรุณา <a href="<?= url('auth/login') ?>" class="fw-bold text-primary text-decoration-underline">เข้าสู่ระบบ</a> หรือ <a href="<?= url('auth/register') ?>" class="fw-bold text-primary text-decoration-underline">สมัครสมาชิก</a> ก่อนกดสมัครเข้าชมรมนี้
                                         </div>
-                                    <?php elseif ($_SESSION['role'] === 'student'): ?>
-                                        <?php if ($appStatus === null): ?>
-                                            <?php if ($isFull): ?>
-                                                <div class="alert alert-danger-custom p-3 text-start small mb-0">
-                                                    <i class="fa-solid fa-circle-xmark text-danger me-2 fs-5"></i>
-                                                    ชมรมนี้เต็มแล้ว ไม่สามารถรับสมาชิกเพิ่มได้ในขณะนี้
+                                    <?php elseif ($isMember): ?>
+                                        <div class="alert alert-success-custom p-3 text-start small mb-0">
+                                            <div class="d-flex align-items-start gap-2">
+                                                <i class="fa-solid fa-circle-check text-success fs-5 mt-1"></i>
+                                                <div>
+                                                    <div class="fw-bold text-success">คุณเป็นสมาชิกชมรมนี้เรียบร้อยแล้ว</div>
+                                                    <div class="text-muted mt-1">
+                                                        <i class="fa-regular fa-clock me-1"></i>วันที่สมัคร:
+                                                        <strong class="text-dark"><?= formatThaiDateTime($membershipRecord['joined_at'] ?? null, true) ?></strong>
+                                                    </div>
+                                                    <div class="mt-2">
+                                                        <a href="<?= url('print/my-clubs') ?>" target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                                                            <i class="fa-solid fa-print me-1"></i>พิมพ์หลักฐานการสมัคร
+                                                        </a>
+                                                    </div>
                                                 </div>
-                                            <?php else: ?>
-                                                <form action="<?= url('applications/apply') ?>" method="POST">
-                                                    <input type="hidden" name="club_id" value="<?= (int) $club['id'] ?>">
-                                                    <button type="submit" class="btn btn-academic-primary w-100 py-3 border-0">
-                                                        <i class="fa-solid fa-user-plus me-2"></i>ส่งคำขอสมัครเข้าชมรมนี้
-                                                    </button>
-                                                </form>
-                                            <?php endif; ?>
-                                        <?php elseif ($appStatus === 'pending'): ?>
+                                            </div>
+                                        </div>
+                                    <?php elseif (in_array($_SESSION['role'] ?? '', ['student', 'president'], true)): ?>
+                                        <div class="mb-2 d-flex justify-content-between align-items-center small text-muted">
+                                            <span>สิทธิ์สมัครชมรมของคุณ (ปีการศึกษา <?= e($currentAcademicYear) ?>)</span>
+                                            <span class="badge <?= $joinedCount >= $maxClubsLimit ? 'bg-danger' : 'bg-primary' ?> rounded-pill"><?= (int)$joinedCount ?> / <?= (int)$maxClubsLimit ?> ชมรม</span>
+                                        </div>
+                                        <?php if ($joinedCount >= $maxClubsLimit): ?>
                                             <div class="alert alert-warning-custom p-3 text-start small mb-0">
-                                                <i class="fa-solid fa-hourglass-half text-warning me-2 fs-5"></i>
-                                                ยื่นคำขอเรียบร้อยแล้ว อยู่ระหว่างผู้ดูแลหรือประธานชมรมพิจารณา
+                                                <i class="fa-solid fa-ban text-warning me-2 fs-5"></i>
+                                                คุณสมัครเข้าร่วมชมรมครบ <?= (int)$maxClubsLimit ?> ชมรมแล้วตามสิทธิ์ประจำปีการศึกษานี้
                                             </div>
-                                        <?php elseif ($appStatus === 'approved'): ?>
-                                            <div class="alert alert-success-custom p-3 text-start small mb-0">
-                                                <i class="fa-solid fa-circle-check text-success me-2 fs-5"></i>
-                                                คุณได้รับการอนุมัติและเป็นสมาชิกของชมรมนี้เรียบร้อยแล้ว
-                                            </div>
-                                        <?php else: ?>
+                                        <?php elseif ($isFull): ?>
                                             <div class="alert alert-danger-custom p-3 text-start small mb-0">
                                                 <i class="fa-solid fa-circle-xmark text-danger me-2 fs-5"></i>
-                                                คำขอสมัครเข้าชมรมของคุณถูกปฏิเสธ
+                                                ชมรมนี้เต็มแล้ว ไม่สามารถรับสมาชิกเพิ่มได้ในขณะนี้
+                                            </div>
+                                        <?php else: ?>
+                                            <form action="<?= url('applications/apply') ?>" method="POST" onsubmit="return confirm('ยืนยันสมัครเข้าชมรม <?= e($club['club_name']) ?>? เมื่อกดสมัครแล้วระบบจะบันทึกเป็นสมาชิกพร้อมวัน-เวลาทันที และแสดง QR Code กลุ่มไลน์ชมรม')">
+                                                <input type="hidden" name="club_id" value="<?= (int)$club['id'] ?>">
+                                                <button type="submit" class="btn btn-academic-primary w-100 py-3 border-0">
+                                                    <i class="fa-solid fa-user-plus me-2"></i>สมัครเข้าชมรมทันที
+                                                </button>
+                                            </form>
+                                            <div class="text-muted text-center mt-2" style="font-size: 0.78rem;">
+                                                <i class="fa-solid fa-bolt text-warning me-1"></i>เข้าเป็นสมาชิกทันทีไม่ต้องรออนุมัติ (นักศึกษาสมัครได้สูงสุด <?= (int)$maxClubsLimit ?> ชมรม)
                                             </div>
                                         <?php endif; ?>
                                     <?php else: ?>
                                         <div class="alert alert-info-custom p-3 text-start small mb-0">
                                             <i class="fa-solid fa-circle-info text-info me-2 fs-5"></i>
-                                            สิทธิ์การใช้งานระดับสูง (แอดมิน/ประธาน) ไม่สามารถร่วมสมัครได้
+                                            บัญชีเจ้าหน้าที่/อาจารย์ที่ปรึกษา/ผู้ดูแลระบบ สำหรับตรวจสอบและดูแลข้อมูลชมรม
                                         </div>
                                     <?php endif; ?>
                                 </div>
                             </div>
 
-                            <!-- QR Code widget -->
-                            <div class="side-widget p-4 rounded-4 text-center">
+                            <!-- QR Code widget (ซ่อน QR Code กลุ่มไลน์จนกว่าจะกดสมัครเข้าชมรมเสร็จสิ้น) -->
+                            <div class="side-widget p-4 rounded-4 text-center <?= $justJoined ? 'border-success shadow' : '' ?>" id="club-qr-section" <?= $justJoined ? 'style="border: 2px solid #198754 !important; background: #f0fdf4;"' : '' ?>>
                                 <h6 class="fw-bold text-dark border-bottom pb-2 mb-3 text-start">
-                                    <i class="fa-solid fa-qrcode text-primary me-2"></i>กลุ่มติดต่อสื่อสารชมรม
+                                    <i class="fa-solid fa-qrcode text-primary me-2"></i>กลุ่มไลน์ติดต่อสื่อสารชมรม
+                                    <?php if ($justJoined): ?>
+                                        <span class="badge bg-success ms-1">ปลดล็อกแล้ว!</span>
+                                    <?php endif; ?>
                                 </h6>
-                                <?php if (assetExists($club['qr_code'])): ?>
-                                    <div class="qr-code-frame mx-auto mb-3 p-2 bg-white rounded-3 shadow-sm border">
-                                        <img src="<?= asset($club['qr_code']) ?>" alt="Group QR Code" class="img-fluid rounded-3" style="max-height: 180px; width: 100%; object-fit: contain;">
-                                    </div>
-                                    <p class="text-muted small m-0"><i class="fa-solid fa-magnifying-glass-plus me-1"></i>สแกนเพื่อเข้ากลุ่มไลน์/ติดต่อสื่อสารของสมาชิก</p>
+                                <?php if ($canSeeQr): ?>
+                                    <?php if (assetExists($club['qr_code'])): ?>
+                                        <div class="qr-code-frame mx-auto mb-3 p-2 bg-white rounded-3 shadow-sm border">
+                                            <img src="<?= asset($club['qr_code']) ?>" alt="LINE Group QR Code" class="img-fluid rounded-3" style="max-height: 200px; width: 100%; object-fit: contain;">
+                                        </div>
+                                        <p class="text-success fw-bold small mb-1"><i class="fa-brands fa-line me-1"></i>สแกน QR Code เพื่อเข้ากลุ่มไลน์ชมรม</p>
+                                        <p class="text-muted small m-0">สำหรับสมาชิกชมรมที่ลงทะเบียนในระบบแล้วเท่านั้น</p>
+                                    <?php else: ?>
+                                        <div class="p-4 bg-light rounded-3 text-muted text-center border" style="border-style: dashed !important; border-color: var(--border-strong) !important;">
+                                            <i class="fa-solid fa-qrcode fs-2 mb-2 opacity-50 text-secondary"></i>
+                                            <p class="small m-0">ชมรมนี้ยังไม่ได้อัปโหลดคิวอาร์โค้ดกลุ่มไลน์</p>
+                                        </div>
+                                    <?php endif; ?>
                                 <?php else: ?>
-                                    <div class="p-4 bg-light rounded-3 text-muted text-center border" style="border-style: dashed !important; border-color: var(--border-strong) !important;">
-                                        <i class="fa-solid fa-qrcode fs-2 mb-2 opacity-50 text-secondary"></i>
-                                        <p class="small m-0">ชมรมนี้ยังไม่ได้อัปโหลดคิวอาร์โค้ดติดต่อ</p>
+                                    <div class="p-4 bg-white rounded-3 text-muted text-center border" style="border-style: dashed !important; border-color: var(--border-strong) !important;">
+                                        <div class="mb-2">
+                                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light border" style="width: 56px; height: 56px;">
+                                                <i class="fa-solid fa-lock fs-4 text-warning"></i>
+                                            </span>
+                                        </div>
+                                        <div class="fw-bold text-dark small mb-1">QR Code กลุ่มไลน์จะปรากฏหลังสมัครเข้าชมรม</div>
+                                        <p class="small text-muted m-0">กรุณาเข้าสู่ระบบและกดปุ่ม "สมัครเข้าชมรมทันที" ด้านบนก่อน เพื่อรับสิทธิ์เข้ากลุ่มไลน์ชมรม</p>
                                     </div>
                                 <?php endif; ?>
                             </div>

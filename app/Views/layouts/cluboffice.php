@@ -10,6 +10,10 @@ $uri = $_SERVER['REQUEST_URI'] ?? '';
 $activePage = 'dashboard';
 if (str_contains($uri, 'cluboffice/info')) {
     $activePage = 'info';
+} elseif (str_contains($uri, 'cluboffice/renewal')) {
+    $activePage = 'renewal';
+} elseif (str_contains($uri, 'cluboffice/advisors')) {
+    $activePage = 'advisors';
 } elseif (str_contains($uri, 'cluboffice/members')) {
     $activePage = 'members';
 } elseif (str_contains($uri, 'cluboffice/applications')) {
@@ -23,6 +27,7 @@ if (str_contains($uri, 'cluboffice/info')) {
 }
 
 $clubIdQuery = '?club_id=' . (int)$club['id'];
+$accessibleClubs = $accessibleClubs ?? [];
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -66,21 +71,38 @@ window.addEventListener('error', function(e) {
                         <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto mb-2" style="width: 70px; height: 70px; font-size: 1.5rem;"><i class="fa-solid fa-users"></i></div>
                     <?php endif; ?>
                     <h6 class="fw-bold m-0 text-primary-custom text-truncate" title="<?= e($club['club_name']) ?>"><?= e($club['club_name']) ?></h6>
-                    <span class="badge bg-gold-custom text-dark font-weight-bold mt-1">ระบบจัดการชมรม</span>
+                    <span class="badge bg-gold-custom text-dark font-weight-bold mt-1">ปีการศึกษา <?= e($club['academic_year'] ?? getCurrentAcademicYear()) ?></span>
+                    <?php if (count($accessibleClubs) > 1): ?>
+                        <div class="mt-2">
+                            <select class="form-select form-select-sm" onchange="window.location.href='<?= url('cluboffice?club_id=') ?>' + this.value">
+                                <?php foreach ($accessibleClubs as $ac): ?>
+                                    <option value="<?= (int)$ac['id'] ?>" <?= (int)$ac['id'] === (int)$club['id'] ? 'selected' : '' ?>>
+                                        <?= e($ac['club_name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 
                 <div class="nav flex-column nav-pills gap-1">
                     <a class="nav-link admin-sidebar-link <?= $activePage === 'dashboard' ? 'active' : '' ?>" href="<?= url('cluboffice') . $clubIdQuery ?>">
-                        <i class="fa-solid fa-chart-line me-2"></i>หน้าภาพรวม (Club Dashboard)
+                        <i class="fa-solid fa-chart-line me-2"></i>หน้าภาพรวมชมรม
+                    </a>
+                    <a class="nav-link admin-sidebar-link <?= $activePage === 'renewal' ? 'active' : '' ?>" href="<?= url('cluboffice/renewal') . $clubIdQuery ?>">
+                        <i class="fa-solid fa-rotate me-2"></i>ต่ออายุชมรม (แนบ PDF)
                     </a>
                     <a class="nav-link admin-sidebar-link <?= $activePage === 'info' ? 'active' : '' ?>" href="<?= url('cluboffice/info') . $clubIdQuery ?>">
-                        <i class="fa-solid fa-circle-info me-2"></i>แก้ไขข้อมูลชมรม
-                    </a>
-                    <a class="nav-link admin-sidebar-link <?= $activePage === 'applications' ? 'active' : '' ?>" href="<?= url('cluboffice/applications') . $clubIdQuery ?>">
-                        <i class="fa-solid fa-user-plus me-2"></i>ผู้สมัครเข้าชมรม
+                        <i class="fa-solid fa-circle-info me-2"></i>แก้ไขข้อมูลชมรม & QR
                     </a>
                     <a class="nav-link admin-sidebar-link <?= $activePage === 'members' ? 'active' : '' ?>" href="<?= url('cluboffice/members') . $clubIdQuery ?>">
                         <i class="fa-solid fa-users me-2"></i>สมาชิก & ตำแหน่ง
+                    </a>
+                    <a class="nav-link admin-sidebar-link <?= $activePage === 'advisors' ? 'active' : '' ?>" href="<?= url('cluboffice/advisors') . $clubIdQuery ?>">
+                        <i class="fa-solid fa-chalkboard-user me-2"></i>อาจารย์ที่ปรึกษาชมรม
+                    </a>
+                    <a class="nav-link admin-sidebar-link <?= $activePage === 'applications' ? 'active' : '' ?>" href="<?= url('cluboffice/applications') . $clubIdQuery ?>">
+                        <i class="fa-solid fa-clock-rotate-left me-2"></i>ประวัติการสมัครเข้าชมรม
                     </a>
                     <a class="nav-link admin-sidebar-link <?= $activePage === 'announcements' ? 'active' : '' ?>" href="<?= url('cluboffice/announcements') . $clubIdQuery ?>">
                         <i class="fa-solid fa-bullhorn me-2"></i>เขียนข่าวสารชมรม
@@ -94,13 +116,17 @@ window.addEventListener('error', function(e) {
                     
                     <div class="my-2 border-top"></div>
 
+                    <a class="nav-link admin-sidebar-link" href="<?= url('print/club-members/' . (int)$club['id']) ?>" target="_blank">
+                        <i class="fa-solid fa-print me-2 text-primary"></i>พิมพ์รายชื่อสมาชิก (A4)
+                    </a>
+
                     <a class="nav-link admin-sidebar-link" href="<?= url('policy') ?>" onclick="openPdpaViewerModal(event)">
                         <i class="fa-solid fa-user-shield me-2 text-success"></i>นโยบาย & ข้อตกลง (PDPA)
                     </a>
                     
-                    <?php if ($_SESSION['role'] === 'admin'): ?>
-                    <a class="nav-link admin-sidebar-link bg-dark text-white mb-1" href="<?= url('backoffice') ?>">
-                        <i class="fa-solid fa-arrow-left-long me-2"></i>กลับหลังบ้านหลัก (System Office)
+                    <?php if (in_array($_SESSION['role'] ?? '', ['admin', 'staff', 'advisor', 'president'], true)): ?>
+                    <a class="nav-link admin-sidebar-link bg-dark text-white mb-1 mt-1" href="<?= url('backoffice') ?>">
+                        <i class="fa-solid fa-arrow-left-long me-2"></i>กลับหลังบ้านหลัก
                     </a>
                     <?php endif; ?>
                 </div>
@@ -277,12 +303,12 @@ document.addEventListener('click', function(e) {
     const a = e.target.closest('a');
     if (!a) return;
     
-    // Skip external links, downloads, hash links, or target="_blank"
+    // Skip external links, downloads, export endpoints, hash links, or target="_blank"
     if (a.getAttribute('target') === '_blank' || a.hasAttribute('download')) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     
     const href = a.getAttribute('href');
-    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+    if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.includes('/export') || href.includes('/download/')) return;
     
     try {
         const targetUrl = new URL(a.href);
@@ -343,6 +369,9 @@ document.addEventListener('submit', function(e) {
             });
             
             const formData = new FormData(form);
+            if (e.submitter && e.submitter.name) {
+                formData.append(e.submitter.name, e.submitter.value);
+            }
             const method = (form.getAttribute('method') || 'POST').toUpperCase();
             
             const options = {
